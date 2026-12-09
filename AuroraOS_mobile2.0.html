@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="AuroraOS" />
+<meta name="theme-color" content="#0a0e27" />
+<title>AuroraOS Mobile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-1: #0a0e27; --bg-2: #1a1f3a;
+    --glass: rgba(255,255,255,0.08);
+    --glass-hover: rgba(255,255,255,0.14);
+    --glass-strong: rgba(255,255,255,0.14);
+    --border: rgba(255,255,255,0.14);
+    --border-strong: rgba(255,255,255,0.24);
+    --text: #f5f7ff;
+    --text-dim: rgba(245,247,255,0.65);
+    --text-mute: rgba(245,247,255,0.4);
+    --accent: #7c9cff; --accent-2: #b78bff;
+    --danger: #ff6b7a; --success: #4ade80; --warning: #ffb454;
+    --shadow: 0 12px 40px rgba(0,0,0,0.4);
+    --shadow-lg: 0 24px 60px rgba(0,0,0,0.5);
+    --blur: blur(18px) saturate(160%);
+    --font-scale: 1;
+    --glass-edge: inset 0 1.5px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(0,0,0,0.1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --icon-tint: transparent;
+    --status-h: calc(48px + var(--safe-top));
+    --dock-h: 78px;
+  }
+  body.light {
+    --bg-1: #e8ecff; --bg-2: #f0e6ff;
+    --glass: rgba(255,255,255,0.55);
+    --glass-hover: rgba(255,255,255,0.75);
+    --glass-strong: rgba(255,255,255,0.7);
+    --border: rgba(0,0,0,0.08); --border-strong: rgba(0,0,0,0.15);
+    --text: #1a1f3a;
+    --text-dim: rgba(26,31,58,0.65); --text-mute: rgba(26,31,58,0.4);
+    --shadow: 0 12px 40px rgba(60,80,180,0.15);
+    --shadow-lg: 0 24px 60px rgba(60,80,180,0.25);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text); background: var(--bg-1);
+    -webkit-font-smoothing: antialiased;
+    user-select: none; touch-action: manipulation;
+    font-size: calc(15px * var(--font-scale));
+    overscroll-behavior: none;
+  }
+
+  /* BOOT */
+  #bootScreen { position: fixed; inset: 0; z-index: 10000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.8s, visibility 0.8s; }
+  #bootScreen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .boot-logo { font-size: calc(40px * var(--font-scale)); font-weight: 200; letter-spacing: -1.5px; color: #f5f7ff; display: flex; align-items: baseline; gap: 8px; opacity: 0; animation: bootFade 1.4s ease 0.3s forwards; }
+  .boot-logo .beta { font-size: calc(11px * var(--font-scale)); font-weight: 500; color: rgba(245,247,255,0.45); letter-spacing: 2px; text-transform: uppercase; transform: translateY(-3px); }
+  .boot-bar { width: 200px; height: 3px; background: rgba(255,255,255,0.12); border-radius: 999px; margin-top: 26px; overflow: hidden; opacity: 0; animation: bootFade 0.8s ease 1s forwards; }
+  .boot-progress { height: 100%; width: 0; background: linear-gradient(90deg, #7c9cff, #b78bff); border-radius: 999px; animation: bootLoad 2s ease 1.2s forwards; }
+  @keyframes bootFade { to { opacity: 1; } }
+  @keyframes bootLoad { 0%{width:0} 60%{width:70%} 100%{width:100%} }
+
+  #wallpaper { position: fixed; inset: 0; z-index: 0; background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%); background-size: cover; background-position: center; }
+  #wallpaper::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 15% 30%, rgba(124,156,255,0.25), transparent 40%), radial-gradient(circle at 85% 70%, rgba(183,139,255,0.25), transparent 40%); pointer-events: none; }
+
+  /* LOCK */
+  #lockScreen { position: fixed; inset: 0; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(10,14,39,0.5); padding: 20px; transition: opacity 0.5s, visibility 0.5s; }
+  body.light #lockScreen { background: rgba(255,255,255,0.4); }
+  #lockScreen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #lockClock { font-size: calc(78px * var(--font-scale)); font-weight: 200; letter-spacing: -3px; color: var(--text); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  #lockDate { font-size: calc(16px * var(--font-scale)); color: var(--text-dim); margin-bottom: 32px; font-weight: 300; }
+  .account-card { display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 22px; padding: 22px 28px; box-shadow: var(--shadow-lg); }
+  .account-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-size: 30px; color: #fff; overflow: hidden; flex-shrink: 0; }
+  .account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .account-name { font-size: 16px; font-weight: 600; }
+  .account-sub { font-size: 12px; color: var(--text-dim); }
+  #unlockBtn { padding: 12px 32px; border-radius: 999px; background: var(--accent); color: #fff; border: none; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px; width: 100%; }
+  #unlockBtn:active { transform: scale(0.97); }
+
+  /* PASSWORD MODAL */
+  #passwordModal { position: fixed; inset: 0; z-index: 5500; display: flex; align-items: center; justify-content: center; background: rgba(10,14,39,0.5); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; padding: 20px; }
+  body.light #passwordModal { background: rgba(255,255,255,0.5); }
+  #passwordModal.active { opacity: 1; visibility: visible; }
+  .password-card { width: 100%; max-width: 340px; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: var(--shadow-lg); padding: 26px 22px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: pwIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+  @keyframes pwIn { from{opacity:0;transform:scale(0.92) translateY(24px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .password-card.shake { animation: pwShake 0.45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes pwShake { 0%,100%{transform:translateX(0)} 15%{transform:translateX(-9px)} 30%{transform:translateX(7px)} 45%{transform:translateX(-6px)} 60%{transform:translateX(5px)} 75%{transform:translateX(-3px)} 90%{transform:translateX(2px)} }
+  .pw-avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-size: 32px; color: #fff; overflow: hidden; flex-shrink: 0; box-shadow: 0 8px 24px rgba(0,0,0,0.3), 0 0 0 4px var(--glass); }
+  .pw-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .pw-name { font-size: 16px; font-weight: 600; }
+  .pw-hint { font-size: 12px; color: var(--text-dim); margin-top: -6px; }
+  .pw-input-wrap { position: relative; width: 100%; margin-top: 4px; }
+  .pw-input-wrap input { width: 100%; padding: 14px 44px 14px 16px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 16px; font-family: inherit; outline: none; }
+  .pw-input-wrap input:focus { border-color: var(--accent); }
+  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 8px; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 15px; }
+  .pw-error { font-size: 12px; color: var(--danger); min-height: 16px; text-align: center; font-weight: 500; opacity: 0; transition: opacity 0.2s; }
+  .pw-error.show { opacity: 1; }
+  .pw-actions { display: flex; gap: 8px; width: 100%; }
+  .pw-actions button { flex: 1; padding: 12px; border-radius: 11px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; }
+  .pw-cancel { background: var(--glass); color: var(--text); border: 1px solid var(--border) !important; }
+  .pw-submit { background: var(--accent); color: #fff; }
+
+  /* SETUP */
+  #setupWizard { position: fixed; inset: 0; z-index: 6000; display: flex; align-items: center; justify-content: center; background: rgba(10,14,39,0.5); padding: 16px; transition: opacity 0.5s, visibility 0.5s; }
+  body.light #setupWizard { background: rgba(255,255,255,0.4); }
+  #setupWizard.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .setup-card { width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: var(--shadow-lg); padding: 24px 20px; display: flex; flex-direction: column; }
+  .setup-progress { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
+  .setup-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); transition: all 0.3s; }
+  .setup-dot.active { background: var(--accent); width: 22px; border-radius: 4px; }
+  .setup-dot.done { background: var(--accent); opacity: 0.5; }
+  .setup-content { flex: 1; min-height: 260px; }
+  .setup-content h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .setup-content h2 { font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+  .setup-hero { font-size: 60px; text-align: center; margin-bottom: 14px; }
+  .setup-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; line-height: 1.5; }
+  .setup-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-dim); margin-bottom: 12px; }
+  .setup-field input { padding: 12px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 15px; outline: none; font-family: inherit; }
+  .setup-field input:focus { border-color: var(--accent); }
+  .setup-hint { font-size: 11px; color: var(--text-mute); margin-top: -4px; line-height: 1.4; }
+  .setup-avatar-row { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .setup-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-size: 36px; color: #fff; overflow: hidden; flex-shrink: 0; }
+  .setup-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .setup-avatar-actions { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .setup-btn-secondary { padding: 10px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 13px; cursor: pointer; align-self: flex-start; font-family: inherit; }
+  .avatar-presets-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .preset-label { font-size: 11px; color: var(--text-mute); margin-right: 2px; width: 100%; margin-bottom: 2px; }
+  .avatar-preset { width: 36px; height: 36px; border-radius: 50%; background: var(--glass); border: 2px solid transparent; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .avatar-preset.selected { border-color: var(--accent); background: var(--glass-hover); }
+  .theme-choice { display: flex; gap: 10px; margin-bottom: 16px; }
+  .theme-option { flex: 1; padding: 20px 10px; border-radius: 12px; background: var(--glass); border: 2px solid var(--border); color: var(--text); font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: inherit; }
+  .theme-option.selected { border-color: var(--accent); background: var(--glass-hover); }
+  .setup-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; }
+  .setup-actions button { padding: 12px 22px; border-radius: 12px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  #setupBack { background: var(--glass); border: 1px solid var(--border); color: var(--text); }
+  #setupNext { background: var(--accent); color: #fff; margin-left: auto; }
+
+  /* PHONE */
+  #phoneShell { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+
+  #statusBar { height: var(--status-h); padding: 0 18px; padding-top: var(--safe-top); display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text); z-index: 50; flex-shrink: 0; }
+  #statusBar .sb-left { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  #statusBar .sb-right { display: flex; align-items: center; gap: 8px; }
+  #statusBar .sb-icon { font-size: 14px; cursor: pointer; padding: 4px; }
+  #statusBar .sb-bell { position: relative; }
+  #statusBar .sb-bell .badge { position: absolute; top: -2px; right: -4px; background: var(--danger); color: #fff; font-size: 9px; min-width: 14px; height: 14px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; padding: 0 3px; }
+
+  /* HOME PAGES */
+  #homeScreen { flex: 1; position: relative; overflow: hidden; padding-bottom: calc(var(--dock-h) + var(--safe-bottom) + 28px); }
+  #pagesContainer {
+    display: flex;
+    width: 100%; height: 100%;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    will-change: scroll-position;
+  }
+  #pagesContainer::-webkit-scrollbar { display: none; }
+  .page {
+    flex: 0 0 100%;
+    width: 100%; height: 100%;
+    scroll-snap-align: start;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 4px 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page::-webkit-scrollbar { display: none; }
+
+  /* WIDGET CAROUSEL */
+  #widgetCarousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #widgetCarousel::-webkit-scrollbar { display: none; }
+  .widget-card {
+    flex: 0 0 74%; min-width: 220px; max-width: 300px;
+    scroll-snap-align: center;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    position: relative;
+    contain: layout style paint;
+    content-visibility: auto;
+    contain-intrinsic-size: 220px 140px;
+  }
+  body.light .widget-card { background: rgba(255,255,255,0.65); }
+  .w-clock    { background: linear-gradient(135deg, rgba(124,156,255,0.55), rgba(183,139,255,0.5)) !important; }
+  .w-weather  { background: linear-gradient(135deg, rgba(255,180,84,0.5), rgba(255,107,122,0.45)) !important; }
+  .w-calendar { background: linear-gradient(135deg, rgba(74,222,128,0.4), rgba(124,156,255,0.4)) !important; }
+  .w-todo     { background: linear-gradient(135deg, rgba(183,139,255,0.4), rgba(124,156,255,0.5)) !important; }
+  .w-music    { background: linear-gradient(135deg, rgba(255,107,122,0.4), rgba(183,139,255,0.45)) !important; }
+  .w-battery  { background: linear-gradient(135deg, rgba(74,222,128,0.4), rgba(0,212,255,0.4)) !important; }
+  .w-quote    { background: linear-gradient(135deg, rgba(255,180,84,0.35), rgba(255,107,122,0.35)) !important; }
+  .w-photo    { background: #1a1f3a !important; }
+  .w-photo img { width: calc(100% + 36px); height: calc(100% + 32px); margin: -16px -18px; object-fit: cover; border-radius: 22px; opacity: 0.85; }
+  .w-countdown { background: linear-gradient(135deg, rgba(183,139,255,0.5), rgba(255,107,122,0.4)) !important; }
+  .w-steps    { background: linear-gradient(135deg, rgba(0,212,255,0.4), rgba(74,222,128,0.45)) !important; }
+  .w-actions  { background: rgba(255,255,255,0.12) !important; }
+  body.light .w-actions { background: rgba(255,255,255,0.7) !important; }
+
+  .widget-header { display: flex; justify-content: space-between; align-items: center; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; }
+  .widget-close { width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,0.2); border: none; cursor: pointer; color: var(--text); font-size: 12px; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .w-clock-time { font-size: 46px; font-weight: 200; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+  .w-clock-time small { font-size: 16px; margin-left: 4px; letter-spacing: 0; font-weight: 400; opacity: 0.8; }
+  .w-clock-date { font-size: 12px; color: rgba(255,255,255,0.85); margin-top: 6px; }
+  .w-weather-main { display: flex; align-items: center; gap: 12px; color: #fff; }
+  .w-weather-icon { font-size: 44px; }
+  .w-weather-temp { font-size: 32px; font-weight: 500; }
+  .w-weather-desc { font-size: 12px; opacity: 0.85; }
+  .w-cal-main { text-align: center; color: #fff; }
+  .w-cal-dow { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85; }
+  .w-cal-day { font-size: 36px; font-weight: 600; line-height: 1; margin: 4px 0; }
+  .w-cal-month { font-size: 11px; opacity: 0.85; }
+  .w-todo-count { font-size: 32px; font-weight: 500; margin: 4px 0; color: #fff; }
+  .w-todo-label { font-size: 12px; color: rgba(255,255,255,0.85); }
+  .w-todo-preview { font-size: 12px; margin-top: 8px; color: rgba(255,255,255,0.85); overflow: hidden; }
+  .w-todo-preview div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+  .w-music-now { font-size: 16px; font-weight: 600; margin: 4px 0; color: #fff; }
+  .w-music-status { font-size: 12px; color: rgba(255,255,255,0.85); }
+  .w-battery-main { display: flex; align-items: center; gap: 12px; color: #fff; }
+  .w-battery-icon { font-size: 40px; }
+  .w-battery-level { font-size: 32px; font-weight: 500; }
+  .w-battery-status { font-size: 12px; opacity: 0.85; }
+  .w-quote-text { font-size: 14px; line-height: 1.4; color: #fff; font-style: italic; }
+  .w-quote-author { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 8px; text-align: right; }
+  .w-countdown-time { font-size: 26px; font-weight: 300; color: #fff; font-variant-numeric: tabular-nums; }
+  .w-countdown-label { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 4px; }
+  .w-steps-count { font-size: 28px; font-weight: 500; color: #fff; }
+  .w-steps-label { font-size: 12px; color: rgba(255,255,255,0.85); }
+  .w-steps-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,0.2); margin-top: 10px; overflow: hidden; }
+  .w-steps-bar div { height: 100%; background: #fff; border-radius: 2px; }
+  .w-actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .w-action-btn { width: 100%; aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,0.15); border: none; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; }
+  body.light .w-action-btn { background: rgba(0,0,0,0.08); color: var(--text); }
+  .w-action-btn:active { background: rgba(255,255,255,0.3); }
+
+  /* APP GRID */
+  .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 8px 16px 16px; }
+  .app-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; padding: 4px; border-radius: 14px; transition: transform 0.15s; }
+  .app-icon:active { transform: scale(0.9); }
+  .app-icon .glyph { width: 56px; height: 56px; border-radius: 15px; background: var(--glass-strong); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 27px; box-shadow: var(--glass-edge), var(--shadow); }
+  .app-icon img.glyph { object-fit: contain; padding: 8px; background: rgba(255,255,255,0.9); }
+  .app-icon .label { font-size: 11px; color: var(--text); text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,0.5); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  body.light .app-icon .label { text-shadow: 0 1px 2px rgba(255,255,255,0.7); }
+  body.tinted .app-icon .glyph { background: var(--icon-tint) !important; border-color: transparent !important; }
+
+  /* PAGE DOTS */
+  #pageDots { position: absolute; bottom: calc(96px + var(--safe-bottom)); left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 5; pointer-events: none; }
+  .page-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-mute); transition: all 0.2s; }
+  .page-dot.active { background: var(--text); width: 20px; border-radius: 4px; }
+
+  /* DOCK */
+  #bottomDock { position: fixed; bottom: calc(8px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; gap: 6px; padding: 8px 12px; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 24px; box-shadow: var(--shadow); }
+  .dock-app { width: 52px; height: 52px; border-radius: 14px; background: var(--glass); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; }
+  .dock-app:active { transform: scale(0.9); }
+  .dock-app img { width: 100%; height: 100%; object-fit: contain; padding: 6px; border-radius: 12px; }
+
+  /* APP VIEW */
+  #appView { position: fixed; inset: 0; z-index: 200; background: var(--bg-1); transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; visibility: hidden; will-change: transform; }
+  #appView.open { transform: translateY(0); visibility: visible; }
+  .app-header { height: calc(56px + var(--safe-top)); padding: 0 8px; padding-top: var(--safe-top); display: flex; align-items: center; gap: 4px; background: var(--glass-strong); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .app-back { width: 44px; height: 44px; border-radius: 12px; background: none; border: none; color: var(--accent); font-size: 26px; font-weight: 400; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .app-back:active { background: var(--glass); }
+  .app-title { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
+  .app-more { width: 44px; height: 44px; border-radius: 12px; background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer; }
+  .app-body { flex: 1; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+
+  /* FILES */
+  .files-shell { display: flex; flex-direction: column; height: 100%; }
+  .files-toolbar { padding: 10px; display: flex; gap: 8px; border-bottom: 1px solid var(--border); align-items: center; flex-shrink: 0; background: var(--glass); }
+  .files-toolbar button { padding: 10px 14px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; font-family: inherit; }
+  .files-toolbar .path { flex: 1; font-size: 13px; color: var(--text-dim); padding-left: 8px; font-family: 'JetBrains Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-grid { flex: 1; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 14px; overflow-y: auto; align-content: start; }
+  .file-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; cursor: pointer; }
+  .file-item:active { background: var(--glass-hover); }
+  .file-item .icon { font-size: 38px; }
+  .file-item span { font-size: 11px; text-align: center; word-break: break-word; max-width: 88px; color: var(--text); }
+
+  /* STORE */
+  .store-shell { padding: 14px; display: flex; flex-direction: column; height: 100%; }
+  .store-search { width: 100%; padding: 12px 16px; background: var(--glass); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 15px; outline: none; margin-bottom: 14px; font-family: inherit; }
+  .store-search:focus { border-color: var(--accent); }
+  .store-grid { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .store-card { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .store-card .icon { width: 44px; height: 44px; border-radius: 10px; background: rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+  .store-card .icon img { width: 100%; height: 100%; object-fit: contain; }
+  .store-card .info { flex: 1; min-width: 0; }
+  .store-card .info h4 { font-size: 14px; margin-bottom: 2px; }
+  .store-card .info p { font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .store-card button { padding: 8px 16px; border-radius: 999px; background: var(--accent); color: #fff; border: none; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .store-card button.installed { background: var(--glass); color: var(--text); }
+
+  /* BROWSER */
+  .browser-shell { display: flex; flex-direction: column; height: 100%; }
+  .browser-toolbar { padding: 8px; display: flex; gap: 6px; border-bottom: 1px solid var(--border); align-items: center; flex-shrink: 0; }
+  .browser-toolbar button { width: 36px; height: 36px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .browser-toolbar input { flex: 1; padding: 9px 12px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .browser-view { flex: 1; position: relative; background: #fff; }
+  .browser-view iframe { width: 100%; height: 100%; border: none; }
+  .browser-blocked { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--glass); color: var(--text); padding: 30px; text-align: center; }
+
+  /* AI */
+  .ai-shell { display: flex; flex-direction: column; height: 100%; }
+  .ai-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .ai-head h3 { font-size: 15px; }
+  .ai-head button { padding: 8px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 12px; cursor: pointer; font-family: inherit; }
+  .ai-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .ai-msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
+  .ai-msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .ai-msg.assistant { align-self: flex-start; background: var(--glass); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .ai-msg code { background: rgba(0,0,0,0.25); padding: 1px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .ai-msg pre { background: rgba(0,0,0,0.35); padding: 10px; border-radius: 8px; margin: 8px 0; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .ai-input-row { padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; padding-bottom: calc(10px + var(--safe-bottom)); }
+  .ai-input-row textarea { flex: 1; padding: 12px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 14px; font-family: inherit; outline: none; resize: none; max-height: 120px; }
+  .ai-input-row button { padding: 0 20px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: 16px; }
+
+  /* SETTINGS */
+  .settings-shell { padding: 16px; overflow-y: auto; height: 100%; }
+  .settings-shell h2 { font-size: 20px; margin-bottom: 16px; }
+  .settings-shell .group { margin-bottom: 18px; }
+  .settings-shell .group h3 { font-size: 12px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 10px; letter-spacing: 1px; font-weight: 600; }
+  .settings-shell label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-bottom: 12px; color: var(--text-dim); }
+  .settings-shell input, .settings-shell select { padding: 12px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 15px; outline: none; font-family: inherit; }
+  .settings-shell input:focus { border-color: var(--accent); }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .toggle { width: 50px; height: 30px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); position: relative; cursor: pointer; flex-shrink: 0; }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--text); transition: transform 0.2s; }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { transform: translateX(20px); background: #fff; }
+  .profile-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .profile-avatar { width: 78px; height: 78px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; font-size: 34px; color: #fff; overflow: hidden; flex-shrink: 0; }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-info { flex: 1; min-width: 0; }
+  .profile-name { font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-username { font-size: 13px; color: var(--text-dim); }
+  .profile-actions { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .profile-btn { padding: 10px 16px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 13px; cursor: pointer; font-family: inherit; }
+  .profile-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .theme-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .theme-preset { padding: 12px 6px; border-radius: 12px; cursor: pointer; border: 2px solid var(--border); text-align: center; background: var(--glass); font-size: 11px; color: var(--text); font-family: inherit; }
+  .theme-preset.active { border-color: var(--accent); }
+  .theme-preset .preset-swatch { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 6px; }
+  .install-banner { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(124,156,255,0.3), rgba(183,139,255,0.3)); border: 1px solid var(--border-strong); margin-bottom: 14px; }
+  .install-banner .ib-icon { font-size: 32px; }
+  .install-banner .ib-info { flex: 1; min-width: 0; }
+  .install-banner .ib-title { font-size: 14px; font-weight: 600; }
+  .install-banner .ib-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .install-banner button { padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #fff; border: none; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+
+  /* TODO */
+  .todo-shell { padding: 14px; display: flex; flex-direction: column; height: 100%; gap: 12px; }
+  .todo-input-row { display: flex; gap: 8px; }
+  .todo-input-row input { flex: 1; padding: 12px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .todo-input-row button { padding: 0 20px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: 20px; font-family: inherit; }
+  .todo-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .todo-item { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); }
+  .todo-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border-strong); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .todo-item.done .todo-check { background: var(--accent); border-color: var(--accent); }
+  .todo-item.done .todo-check::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 700; }
+  .todo-text { flex: 1; font-size: 14px; word-break: break-word; }
+  .todo-item.done .todo-text { text-decoration: line-through; opacity: 0.5; }
+  .todo-del { background: none; border: none; color: var(--text-mute); cursor: pointer; font-size: 18px; padding: 4px 6px; }
+  .todo-stats { font-size: 12px; color: var(--text-dim); text-align: center; padding-top: 6px; border-top: 1px solid var(--border); }
+  .todo-empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; }
+
+  /* MUSIC */
+  .music-shell { padding: 16px; height: 100%; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .music-head { text-align: center; }
+  .music-head h3 { font-size: 20px; margin-bottom: 4px; }
+  .music-head p { font-size: 12px; color: var(--text-dim); }
+  .music-scenes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .music-scene { aspect-ratio: 1.1; border-radius: 16px; background: var(--glass); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-size: 13px; color: var(--text); font-family: inherit; padding: 10px; }
+  .music-scene.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+  .music-scene .scene-emoji { font-size: 38px; }
+  .music-controls { display: flex; flex-direction: column; gap: 10px; }
+  .music-controls label { font-size: 12px; color: var(--text-dim); display: flex; justify-content: space-between; }
+  .music-controls input[type="range"] { width: 100%; height: 32px; }
+  .music-now { text-align: center; font-size: 14px; color: var(--text-dim); min-height: 20px; }
+  .music-now b { color: var(--text); }
+  .music-stop { width: 100%; padding: 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 14px; cursor: pointer; font-weight: 500; font-family: inherit; }
+  .music-stop:disabled { opacity: 0.4; }
+
+  /* TRASH */
+  .trash-shell { display: flex; flex-direction: column; height: 100%; }
+  .trash-toolbar { padding: 10px; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid var(--border); background: var(--glass); flex-shrink: 0; }
+  .trash-toolbar button { padding: 8px 14px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; font-family: inherit; }
+  .trash-toolbar button.danger { color: var(--danger); }
+  .trash-toolbar .trash-info { flex: 1; font-size: 13px; color: var(--text-dim); }
+  .trash-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .trash-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin: 6px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); }
+  .trash-item .ti-icon { font-size: 22px; }
+  .trash-item .ti-info { flex: 1; min-width: 0; }
+  .trash-item .ti-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trash-item .ti-path { font-size: 10px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trash-item button { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 18px; padding: 6px 8px; }
+  .trash-empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+  .trash-empty-state .emoji { font-size: 64px; opacity: 0.4; margin-bottom: 12px; }
+
+  /* NOTES / CALC */
+  .notes-shell { padding: 14px; height: 100%; display: flex; flex-direction: column; }
+  .notes-shell textarea { flex: 1; padding: 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 15px; outline: none; resize: none; }
+  .calc-shell { padding: 14px; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .calc-screen { padding: 16px; background: var(--glass); border: 1px solid var(--border); border-radius: 12px; font-size: 26px; text-align: right; font-family: 'JetBrains Mono', monospace; min-height: 68px; overflow-x: auto; word-break: break-all; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1; }
+  .calc-grid button { background: var(--glass); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 20px; cursor: pointer; font-family: inherit; padding: 14px; }
+  .calc-grid button.op { background: rgba(124,156,255,0.25); }
+  .calc-grid button.eq { background: var(--accent); color: #fff; }
+
+  /* TERMINAL */
+  .term-shell { background: rgba(0,0,0,0.55); height: 100%; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; overflow-y: auto; color: #d0f0d0; }
+  .term-line { white-space: pre-wrap; word-break: break-all; }
+  .term-line.err { color: #ff8b8b; }
+  .term-input-line { display: flex; gap: 6px; }
+  .term-input-line span { color: var(--accent); }
+  .term-input-line input { flex: 1; background: none; border: none; outline: none; color: inherit; font-family: inherit; font-size: inherit; }
+
+  /* NOTIF CENTER */
+  #notifCenter { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 700; background: rgba(10,14,39,0.85); display: flex; flex-direction: column; padding: calc(var(--safe-top) + 16px) 16px 16px; transform: translateY(-100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); visibility: hidden; will-change: transform; }
+  #notifCenter.active { transform: translateY(0); visibility: visible; }
+  body.light #notifCenter { background: rgba(240,240,255,0.9); }
+  #notifCenter .nc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  #notifCenter .nc-header h3 { font-size: 18px; }
+  #notifCenter .nc-header button { background: var(--glass); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  #notifHistory { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .notif-hist-item { padding: 12px 14px; border-radius: 14px; background: var(--glass-strong); border: 1px solid var(--border-strong); font-size: 14px; }
+  .notif-hist-item .notif-time { font-size: 10px; color: var(--text-mute); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .notif-empty { font-size: 14px; color: var(--text-dim); text-align: center; padding: 40px 0; }
+
+  /* CONTROL CENTER */
+  #controlCenter { position: fixed; left: 12px; right: 12px; bottom: -400px; z-index: 700; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 24px; box-shadow: var(--shadow-lg); padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1); max-height: 75vh; overflow-y: auto; padding-bottom: calc(18px + var(--safe-bottom)); will-change: bottom; }
+  #controlCenter.active { bottom: calc(8px + var(--safe-bottom)); }
+  .cc-handle { width: 40px; height: 4px; background: var(--border-strong); border-radius: 2px; margin: -8px auto 4px; }
+  .cc-header h4 { font-size: 16px; }
+  .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cc-card { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .cc-card.off { opacity: 0.55; }
+  .cc-card .cc-label { font-size: 12px; color: var(--text-dim); }
+  .cc-card .cc-value { font-size: 14px; font-weight: 600; }
+  .cc-slider { width: 100%; height: 32px; }
+  .cc-slider-label { font-size: 12px; color: var(--text-dim); margin-bottom: -4px; }
+
+  /* SPOTLIGHT */
+  #spotlight { position: fixed; top: calc(var(--safe-top) + 60px); left: 16px; right: 16px; z-index: 800; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 18px; box-shadow: var(--shadow-lg); display: none; overflow: hidden; max-height: 60vh; }
+  #spotlight.active { display: flex; flex-direction: column; }
+  #spotlight input { width: 100%; padding: 16px 18px; background: none; border: none; color: var(--text); font-size: 16px; outline: none; font-family: inherit; }
+  #spotlight .results { overflow-y: auto; }
+  #spotlight .result-item { padding: 12px 18px; display: flex; gap: 12px; align-items: center; cursor: pointer; font-size: 14px; }
+  #spotlight .result-item:active { background: var(--glass-hover); }
+
+  /* NOTIFS */
+  #notifications { position: fixed; top: calc(var(--safe-top) + 56px); left: 12px; right: 12px; z-index: 900; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .notif { padding: 12px 16px; border-radius: 14px; background: var(--glass-strong); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 14px; animation: notifIn 0.25s; pointer-events: auto; }
+  @keyframes notifIn { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* CONTEXT MENU */
+  #contextMenu { position: fixed; z-index: 1000; background: var(--glass-strong); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px; display: none; min-width: 220px; }
+  #contextMenu.active { display: block; }
+  #contextMenu div { padding: 12px 16px; font-size: 14px; border-radius: 10px; cursor: pointer; color: var(--text); display: flex; align-items: center; gap: 10px; }
+  #contextMenu div:active { background: var(--glass-hover); }
+
+  ::-webkit-scrollbar { width: 0; height: 0; }
+
+  @media (min-width: 600px) {
+    .app-grid { grid-template-columns: repeat(6, 1fr); }
+    .widget-card { flex: 0 0 44%; }
+    .store-grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .music-scenes { grid-template-columns: repeat(3, 1fr); }
+    .theme-presets { grid-template-columns: repeat(6, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .app-grid { grid-template-columns: repeat(8, 1fr); }
+    .widget-card { flex: 0 0 32%; }
+    .store-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div id="bootScreen"><div class="boot-logo">AuroraOS <span class="beta">mobile</span></div><div class="boot-bar"><div class="boot-progress"></div></div></div>
+<div id="wallpaper"></div>
+
+<div id="setupWizard" class="hidden">
+  <div class="setup-card">
+    <div class="setup-progress">
+      <div class="setup-dot active" data-step="0"></div>
+      <div class="setup-dot" data-step="1"></div>
+      <div class="setup-dot" data-step="2"></div>
+      <div class="setup-dot" data-step="3"></div>
+    </div>
+    <div class="setup-content" id="setupContent"></div>
+    <div class="setup-actions">
+      <button id="setupBack" type="button">Назад</button>
+      <button id="setupNext" type="button">Далее</button>
+    </div>
+  </div>
+</div>
+
+<div id="lockScreen">
+  <div id="lockClock">00:00</div>
+  <div id="lockDate">Загрузка...</div>
+  <div class="account-card">
+    <div class="account-avatar" id="lockAvatar">👤</div>
+    <div class="account-name" id="lockAccountName">Aurora Account</div>
+    <div class="account-sub">Нажмите, чтобы войти</div>
+    <button id="unlockBtn">Войти</button>
+  </div>
+</div>
+
+<div id="passwordModal">
+  <div class="password-card" id="passwordCard">
+    <div class="pw-avatar" id="pwAvatar">👤</div>
+    <div class="pw-name" id="pwName">Пользователь</div>
+    <div class="pw-hint">Введите пароль</div>
+    <div class="pw-input-wrap">
+      <input type="password" id="pwInput" placeholder="Пароль" autocomplete="current-password" />
+      <button class="pw-toggle" id="pwToggle" type="button">👁️</button>
+    </div>
+    <div class="pw-error" id="pwError"></div>
+    <div class="pw-actions">
+      <button class="pw-cancel" id="pwCancel" type="button">Отмена</button>
+      <button class="pw-submit" id="pwSubmit" type="button">Войти</button>
+    </div>
+  </div>
+</div>
+
+<div id="phoneShell">
+  <div id="statusBar">
+    <div class="sb-left"><span id="sbClock">00:00</span></div>
+    <div class="sb-right">
+      <span class="sb-icon sb-bell" id="notifBell">🔔</span>
+      <span class="sb-icon" id="ccBtn">🎛️</span>
+      <span class="sb-icon" id="sbWifi">📶</span>
+      <span class="sb-icon" id="sbBattery">🔋</span>
+    </div>
+  </div>
+  <div id="homeScreen">
+    <div id="pagesContainer"></div>
+    <div id="pageDots"></div>
+  </div>
+  <div id="bottomDock"></div>
+</div>
+
+<div id="appView">
+  <div class="app-header">
+    <button class="app-back" id="appBack">‹</button>
+    <div class="app-title" id="appTitle">App</div>
+    <button class="app-more" id="appMore">⋯</button>
+  </div>
+  <div class="app-body" id="appBody"></div>
+</div>
+
+<div id="notifCenter">
+  <div class="nc-header"><h3>🔔 Уведомления</h3><button id="clearNotifHistory" type="button">Очистить</button></div>
+  <div id="notifHistory"></div>
+</div>
+
+<div id="controlCenter">
+  <div class="cc-handle"></div>
+  <div class="cc-header"><h4>Центр управления</h4></div>
+  <div class="cc-grid">
+    <div class="cc-card" id="ccWifi" onclick="toggleWifi()">
+      <span class="cc-label">Wi-Fi</span><span class="cc-value" id="wifiStatus">AuroraNet</span>
+    </div>
+    <div class="cc-card" id="ccBt" onclick="toggleBluetooth()">
+      <span class="cc-label">Bluetooth</span><span class="cc-value" id="btStatus">Выкл.</span>
+    </div>
+    <div class="cc-card" onclick="OS.state.theme = OS.state.theme === 'light' ? 'dark' : 'light'; applyTheme(); saveState();">
+      <span class="cc-label">Тема</span><span class="cc-value">Сменить</span>
+    </div>
+    <div class="cc-card" onclick="openApp('settings')">
+      <span class="cc-label">Профиль</span><span class="cc-value">Настройки</span>
+    </div>
+  </div>
+  <div class="cc-slider-label">Громкость</div>
+  <input type="range" class="cc-slider" min="0" max="100" value="62" />
+  <div class="cc-slider-label">Яркость</div>
+  <input type="range" class="cc-slider" min="0" max="100" value="100" />
+</div>
+
+<div id="spotlight">
+  <input id="spotlightInput" type="text" placeholder="Поиск приложений…" autocomplete="off" />
+  <div class="results" id="spotlightResults"></div>
+</div>
+
+<div id="notifications"></div>
+<div id="contextMenu"></div>
+
+<script>
+/* ============================================================
+   PWA MANIFEST — генерируется на лету
+   ============================================================ */
+(function setupPWA() {
+  function makeIcon(size) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, '#7c9cff'); g.addColorStop(1, '#b78bff');
+    x.fillStyle = g; x.fillRect(0, 0, size, size);
+    x.fillStyle = '#fff';
+    x.font = `200 ${size * 0.55}px Arial, sans-serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('A', size / 2, size / 2 + size * 0.03);
+    return c.toDataURL('image/png');
+  }
+  const i192 = makeIcon(192), i512 = makeIcon(512);
+  const manifest = {
+    name: 'AuroraOS', short_name: 'Aurora',
+    description: 'Веб-операционная система в браузере',
+    start_url: location.pathname || './',
+    scope: './', display: 'standalone', orientation: 'portrait',
+    background_color: '#0a0e27', theme_color: '#7c9cff',
+    icons: [
+      { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: i512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  };
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(link);
+  const apple = document.createElement('link');
+  apple.rel = 'apple-touch-icon';
+  apple.href = i192;
+  document.head.appendChild(apple);
+  window.__auroraInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__auroraInstallPrompt = e;
+    const btn = document.getElementById('installBtn');
+    if (btn) btn.style.display = 'flex';
+  });
+})();
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const OS = {
+  state: {
+    theme: 'dark', unlocked: false,
+    wallpaper: 'default', wallpaperData: null,
+    accent: '#7c9cff', fontScale: 1,
+    wifi: true, bluetooth: false,
+    userName: 'Пользователь', displayName: '', email: '',
+    avatarData: null, avatarEmoji: null,
+    password: '', iconTint: null, setupCompleted: false,
+    widgets: { clock: true, weather: true, calendar: true, todo: true, music: true, battery: true, quote: true, photo: true, countdown: true, steps: true, actions: true },
+  },
+  apps: {}, installed: {}, fs: {}, trash: [], todos: [], notifHistory: [],
+  currentApp: null,
+  ai: { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini', temp: 0.7, history: [] },
+};
+
+const AVATAR_EMOJIS = ['👤','😎','🦊','🐱','🚀','🌟','🎨','🌙','☀️','🌸','⚡','🔥'];
+const THEME_PRESETS = [
+  { id: 'aurora', name: 'Aurora', accent: '#7c9cff', theme: 'dark' },
+  { id: 'cyber', name: 'Cyber', accent: '#ff0080', theme: 'dark' },
+  { id: 'ocean', name: 'Ocean', accent: '#00d4ff', theme: 'dark' },
+  { id: 'forest', name: 'Forest', accent: '#4ade80', theme: 'dark' },
+  { id: 'sunset', name: 'Sunset', accent: '#ff8c42', theme: 'light' },
+  { id: 'mono', name: 'Mono', accent: '#a0a0a0', theme: 'dark' },
+];
+const STORE_APPS = [
+  { id:'youtube', name:'YouTube', desc:'Видео', domain:'youtube.com', url:'https://youtube.com' },
+  { id:'spotify', name:'Spotify', desc:'Музыка', domain:'spotify.com', url:'https://open.spotify.com' },
+  { id:'twitch', name:'Twitch', desc:'Стримы', domain:'twitch.tv', url:'https://twitch.tv' },
+  { id:'discord', name:'Discord', desc:'Чат', domain:'discord.com', url:'https://discord.com/app' },
+  { id:'telegram', name:'Telegram', desc:'Мессенджер', domain:'telegram.org', url:'https://web.telegram.org' },
+  { id:'whatsapp', name:'WhatsApp', desc:'Мессенджер', domain:'whatsapp.com', url:'https://web.whatsapp.com' },
+  { id:'docs', name:'Google Docs', desc:'Документы', domain:'docs.google.com', url:'https://docs.google.com' },
+  { id:'notion', name:'Notion', desc:'Заметки', domain:'notion.so', url:'https://notion.so' },
+  { id:'figma', name:'Figma', desc:'Дизайн', domain:'figma.com', url:'https://figma.com' },
+  { id:'chatgpt', name:'ChatGPT', desc:'ИИ', domain:'chatgpt.com', url:'https://chatgpt.com' },
+  { id:'wikipedia', name:'Wikipedia', desc:'Энциклопедия', domain:'wikipedia.org', url:'https://ru.wikipedia.org' },
+  { id:'github', name:'GitHub', desc:'Код', domain:'github.com', url:'https://github.com' },
+  { id:'reddit', name:'Reddit', desc:'Форумы', domain:'reddit.com', url:'https://reddit.com' },
+  { id:'x', name:'X', desc:'Соцсеть', domain:'x.com', url:'https://x.com' },
+  { id:'gmail', name:'Gmail', desc:'Почта', domain:'mail.google.com', url:'https://mail.google.com' },
+  { id:'google', name:'Google', desc:'Поиск', domain:'google.com', url:'https://www.google.com/search?igu=1' },
+  { id:'yandex', name:'Яндекс', desc:'Поиск', domain:'yandex.ru', url:'https://yandex.ru' },
+];
+const QUOTES = [
+  { t: 'Простота — высшая степень изощрённости.', a: 'Леонардо да Винчи' },
+  { t: 'Единственный способ делать великие дела — любить то, что делаешь.', a: 'Стив Джобс' },
+  { t: 'Мы то, что мы делаем постоянно. Совершенство — не действие, а привычка.', a: 'Аристотель' },
+  { t: 'Лучший способ предсказать будущее — создать его.', a: 'Питер Друкер' },
+  { t: 'Жизнь — это то, что происходит, пока ты строишь планы.', a: 'Джон Леннон' },
+];
+const PHOTOS = [
+  'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600&q=70',
+  'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=70',
+  'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600&q=70',
+  'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=70',
+];
+
+function faviconUrl(d) { return `https://www.google.com/s2/favicons?domain=${d}&sz=128`; }
+
+const STORE_KEY = 'aurora:state', FS_KEY = 'aurora:fs', NOTIF_KEY = 'aurora:notifs', TODO_KEY = 'aurora:todos', TRASH_KEY = 'aurora:trash';
+
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        theme: OS.state.theme, installed: OS.installed, ai: { ...OS.ai, history: [] },
+        notes: OS.apps.notes?.content || '',
+        wallpaper: OS.state.wallpaper, wallpaperData: OS.state.wallpaperData,
+        accent: OS.state.accent, fontScale: OS.state.fontScale,
+        wifi: OS.state.wifi, bluetooth: OS.state.bluetooth,
+        userName: OS.state.userName, displayName: OS.state.displayName, email: OS.state.email,
+        avatarData: OS.state.avatarData, avatarEmoji: OS.state.avatarEmoji,
+        password: OS.state.password, iconTint: OS.state.iconTint,
+        setupCompleted: OS.state.setupCompleted, widgets: OS.state.widgets,
+      }));
+    } catch(e) {}
+  }, 100);
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (s.theme) OS.state.theme = s.theme;
+    if (s.installed) OS.installed = s.installed;
+    if (s.ai) Object.assign(OS.ai, { ...s.ai, history: [] });
+    if (s.notes && OS.apps.notes) OS.apps.notes.content = s.notes;
+    if (s.wallpaper) OS.state.wallpaper = s.wallpaper;
+    if (s.wallpaperData) OS.state.wallpaperData = s.wallpaperData;
+    if (s.accent) OS.state.accent = s.accent;
+    if (s.fontScale) OS.state.fontScale = s.fontScale;
+    if (typeof s.wifi === 'boolean') OS.state.wifi = s.wifi;
+    if (typeof s.bluetooth === 'boolean') OS.state.bluetooth = s.bluetooth;
+    if (s.userName) OS.state.userName = s.userName;
+    if (typeof s.displayName === 'string') OS.state.displayName = s.displayName;
+    if (typeof s.email === 'string') OS.state.email = s.email;
+    if (s.avatarData !== undefined) OS.state.avatarData = s.avatarData;
+    if (s.avatarEmoji !== undefined) OS.state.avatarEmoji = s.avatarEmoji;
+    if (typeof s.password === 'string') OS.state.password = s.password;
+    if (s.iconTint !== undefined) OS.state.iconTint = s.iconTint;
+    if (typeof s.setupCompleted === 'boolean') OS.state.setupCompleted = s.setupCompleted;
+    if (s.widgets) OS.state.widgets = { ...OS.state.widgets, ...s.widgets };
+  } catch(e) {}
+}
+function saveFs() { localStorage.setItem(FS_KEY, JSON.stringify(OS.fs)); }
+function loadFs() {
+  try { const d = JSON.parse(localStorage.getItem(FS_KEY)); if (d) { OS.fs = d; return; } } catch(e) {}
+  OS.fs = { '/': ['Desktop','Documents','Downloads'], '/Desktop': [], '/Documents': [{ name:'readme.txt', type:'file', content:'Добро пожаловать в AuroraOS Mobile!' }], '/Downloads': [] };
+  saveFs();
+}
+function saveTodos() { localStorage.setItem(TODO_KEY, JSON.stringify(OS.todos)); }
+function loadTodos() { try { OS.todos = JSON.parse(localStorage.getItem(TODO_KEY) || '[]'); } catch(e) { OS.todos = []; } }
+function saveNotifs() { localStorage.setItem(NOTIF_KEY, JSON.stringify(OS.notifHistory.slice(0,50))); }
+function loadNotifs() { try { OS.notifHistory = JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]'); } catch(e) { OS.notifHistory = []; } }
+function saveTrash() { localStorage.setItem(TRASH_KEY, JSON.stringify(OS.trash)); }
+function loadTrash() { try { OS.trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'); } catch(e) { OS.trash = []; } }
+
+function $(sel, root = document) { return root.querySelector(sel); }
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'style' && typeof attrs[k] === 'object') Object.assign(e.style, attrs[k]);
+    else if (k.startsWith('on') && typeof attrs[k] === 'function') e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const c of children) {
+    if (c == null) continue;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function notify(text, timeout = 3000) {
+  const n = el('div', { class: 'notif' }, text);
+  $('#notifications').appendChild(n);
+  OS.notifHistory.unshift({ text, time: Date.now() });
+  if (OS.notifHistory.length > 50) OS.notifHistory.length = 50;
+  saveNotifs(); renderNotifHistory(); updateNotifBadge();
+  setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity 0.3s'; }, timeout - 300);
+  setTimeout(() => n.remove(), timeout);
+}
+
+function fillAvatar(node) {
+  if (!node) return;
+  node.innerHTML = ''; node.style.background = '';
+  if (OS.state.avatarData) node.appendChild(el('img', { src: OS.state.avatarData, style: { width:'100%', height:'100%', objectFit:'cover' } }));
+  else { node.textContent = OS.state.avatarEmoji || '👤'; node.style.background = 'linear-gradient(135deg, var(--accent), var(--accent-2))'; }
+}
+
+function applyTheme() { document.body.classList.toggle('light', OS.state.theme === 'light'); }
+function applyWallpaper() {
+  const wp = $('#wallpaper');
+  if (OS.state.wallpaperData) { wp.style.background = `url("${OS.state.wallpaperData}") center/cover no-repeat`; return; }
+  if (OS.state.wallpaper === 'default') wp.style.background = 'linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%)';
+  else if (OS.state.wallpaper === 'gradient1') wp.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+  else if (OS.state.wallpaper === 'gradient2') wp.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+  else if (OS.state.wallpaper === 'nature') wp.style.background = 'url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1080&q=80") center/cover no-repeat';
+  else if (OS.state.wallpaper === 'space') wp.style.background = 'url("https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1080&q=80") center/cover no-repeat';
+}
+function applyAccent() { document.documentElement.style.setProperty('--accent', OS.state.accent); }
+function applyFontScale() { document.documentElement.style.setProperty('--font-scale', OS.state.fontScale); }
+function applyIconTint() {
+  if (OS.state.iconTint) { document.documentElement.style.setProperty('--icon-tint', OS.state.iconTint); document.body.classList.add('tinted'); }
+  else { document.documentElement.style.setProperty('--icon-tint', 'transparent'); document.body.classList.remove('tinted'); }
+}
+function applyAllSettings() { applyTheme(); applyWallpaper(); applyAccent(); applyFontScale(); applyIconTint(); }
+
+function updateNetworkUI() {
+  const ws = $('#wifiStatus'); if (ws) ws.textContent = OS.state.wifi ? 'AuroraNet' : 'Выкл.';
+  const bs = $('#btStatus'); if (bs) bs.textContent = OS.state.bluetooth ? 'Вкл.' : 'Выкл.';
+  const wf = $('#sbWifi'); if (wf) wf.textContent = OS.state.wifi ? '📶' : '📵';
+  const cw = $('#ccWifi'); if (cw) cw.classList.toggle('off', !OS.state.wifi);
+  const cb = $('#ccBt'); if (cb) cb.classList.toggle('off', !OS.state.bluetooth);
+}
+function toggleWifi() { OS.state.wifi = !OS.state.wifi; updateNetworkUI(); saveState(); notify(OS.state.wifi ? 'Wi-Fi включён' : 'Wi-Fi выключен'); }
+function toggleBluetooth() { OS.state.bluetooth = !OS.state.bluetooth; updateNetworkUI(); saveState(); notify(OS.state.bluetooth ? 'Bluetooth включён' : 'Bluetooth выключен'); }
+
+let _lastMinute = -1;
+function updateClock() {
+  const d = new Date();
+  const time = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const sb = $('#sbClock'); if (sb) sb.textContent = time;
+  const lc = $('#lockClock'); if (lc) lc.textContent = time;
+  if (d.getMinutes() !== _lastMinute) {
+    _lastMinute = d.getMinutes();
+    const ld = $('#lockDate');
+    if (ld) ld.textContent = d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' });
+  }
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function displayNameNow() { return OS.state.displayName || OS.state.userName; }
+
+/* ============================================================
+   NOTIFICATIONS CENTER
+   ============================================================ */
+function renderNotifHistory() {
+  const list = $('#notifHistory'); if (!list) return;
+  list.innerHTML = '';
+  if (OS.notifHistory.length === 0) { list.appendChild(el('div', { class: 'notif-empty' }, 'Пока пусто')); return; }
+  OS.notifHistory.forEach(n => {
+    const d = new Date(n.time);
+    const timeStr = d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+    list.appendChild(el('div', { class: 'notif-hist-item' }, el('div', { class: 'notif-time' }, timeStr), el('div', {}, n.text)));
+  });
+}
+function updateNotifBadge() {
+  const bell = $('#notifBell'); if (!bell) return;
+  const ex = bell.querySelector('.badge'); if (ex) ex.remove();
+  if (OS.notifHistory.length > 0) bell.appendChild(el('span', { class: 'badge' }, String(Math.min(99, OS.notifHistory.length))));
+}
+
+/* ============================================================
+   WIDGETS — clock: глобальный тикер
+   ============================================================ */
+const WEATHER_TODAY = [
+  { icon: '☀️', desc: 'Ясно', temp: 22 },
+  { icon: '⛅', desc: 'Облачно', temp: 18 },
+  { icon: '🌧️', desc: 'Дождь', temp: 12 },
+  { icon: '⛈️', desc: 'Гроза', temp: 16 },
+][Math.floor(Math.random() * 4)];
+const QUOTE_TODAY = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+const PHOTO_TODAY = PHOTOS[Math.floor(Math.random() * PHOTOS.length)];
+
+// Глобальный тикер часов — один интервал для всех
+const clockWidgets = [];
+setInterval(() => {
+  const now = new Date();
+  const hh = pad(now.getHours()), mm = pad(now.getMinutes()), ss = pad(now.getSeconds());
+  for (let i = clockWidgets.length - 1; i >= 0; i--) {
+    const w = clockWidgets[i];
+    if (!w.el.isConnected) { clockWidgets.splice(i, 1); continue; }
+    w.hhmm.textContent = hh + ':' + mm;
+    w.ss.textContent = ss;
+  }
+}, 1000);
+
+function buildWidgetClock() {
+  const w = el('div', { class: 'widget-card w-clock' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.clock = false; saveState(); renderWidgets(); } }, '×');
+  const hhmm = el('span', {}, '00:00');
+  const ss = el('small', {}, '00');
+  const timeEl = el('div', { class: 'w-clock-time' }, hhmm, ss);
+  const dateEl = el('div', { class: 'w-clock-date' }, new Date().toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' }));
+  w.append(el('div', { class: 'widget-header' }, '⏰ Часы', close), timeEl, dateEl);
+  clockWidgets.push({ el: w, hhmm, ss });
+  return w;
+}
+function buildWidgetWeather() {
+  const w = el('div', { class: 'widget-card w-weather' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.weather = false; saveState(); renderWidgets(); } }, '×');
+  w.append(
+    el('div', { class: 'widget-header' }, '🌤 Погода', close),
+    el('div', { class: 'w-weather-main' },
+      el('div', { class: 'w-weather-icon' }, WEATHER_TODAY.icon),
+      el('div', {}, el('div', { class: 'w-weather-temp' }, WEATHER_TODAY.temp + '°'), el('div', { class: 'w-weather-desc' }, WEATHER_TODAY.desc))
+    )
+  );
+  return w;
+}
+function buildWidgetCalendar() {
+  const w = el('div', { class: 'widget-card w-calendar' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.calendar = false; saveState(); renderWidgets(); } }, '×');
+  const d = new Date();
+  w.append(
+    el('div', { class: 'widget-header' }, '📅 Календарь', close),
+    el('div', { class: 'w-cal-main' },
+      el('div', { class: 'w-cal-dow' }, d.toLocaleDateString('ru-RU', { weekday:'long' })),
+      el('div', { class: 'w-cal-day' }, String(d.getDate())),
+      el('div', { class: 'w-cal-month' }, d.toLocaleDateString('ru-RU', { month:'long', year:'numeric' }))
+    )
+  );
+  return w;
+}
+function buildWidgetTodo() {
+  const w = el('div', { class: 'widget-card w-todo' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.todo = false; saveState(); renderWidgets(); } }, '×');
+  const pending = OS.todos.filter(t => !t.done).length;
+  const preview = OS.todos.filter(t => !t.done).slice(0, 3).map(t => el('div', {}, '• ' + t.text));
+  w.append(
+    el('div', { class: 'widget-header' }, '✅ Задачи', close),
+    el('div', { class: 'w-todo-count' }, String(pending)),
+    el('div', { class: 'w-todo-label' }, pending === 1 ? 'задача' : (pending >= 2 && pending <= 4 ? 'задачи' : 'задач')),
+    el('div', { class: 'w-todo-preview' }, ...(preview.length ? preview : [el('div', {}, 'Всё выполнено! 🎉')]))
+  );
+  return w;
+}
+function buildWidgetMusic() {
+  const w = el('div', { class: 'widget-card w-music' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.music = false; saveState(); renderWidgets(); } }, '×');
+  const s = AMBIENT.scene;
+  const names = { rain:'🌧️ Дождь', waves:'🌊 Волны', forest:'🌲 Лес', fire:'🔥 Камин', coffee:'☕ Кафе' };
+  w.append(
+    el('div', { class: 'widget-header' }, '🎵 Эмбиент', close),
+    el('div', { class: 'w-music-now' }, s ? names[s] : 'Тишина'),
+    el('div', { class: 'w-music-status' }, s ? 'Играет' : 'Открыть плеер →')
+  );
+  return w;
+}
+function buildWidgetBattery() {
+  const w = el('div', { class: 'widget-card w-battery' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.battery = false; saveState(); renderWidgets(); } }, '×');
+  const level = el('div', { class: 'w-battery-level' }, '—%');
+  const status = el('div', { class: 'w-battery-status' }, 'Определение…');
+  const icon = el('div', { class: 'w-battery-icon' }, '🔋');
+  w.append(
+    el('div', { class: 'widget-header' }, '🔋 Батарея', close),
+    el('div', { class: 'w-battery-main' }, icon, el('div', {}, level, status))
+  );
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      const update = () => {
+        const p = Math.round(b.level * 100);
+        level.textContent = p + '%';
+        status.textContent = b.charging ? 'Заряжается' : 'Автономно';
+        icon.textContent = p > 80 ? '🔋' : p > 40 ? '🔋' : p > 15 ? '🪫' : '🪫';
+      };
+      update();
+      b.addEventListener('levelchange', update);
+      b.addEventListener('chargingchange', update);
+    });
+  } else {
+    level.textContent = '100%';
+    status.textContent = 'API недоступен';
+  }
+  return w;
+}
+function buildWidgetQuote() {
+  const w = el('div', { class: 'widget-card w-quote' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.quote = false; saveState(); renderWidgets(); } }, '×');
+  w.append(
+    el('div', { class: 'widget-header' }, '💭 Цитата дня', close),
+    el('div', { class: 'w-quote-text' }, '«' + QUOTE_TODAY.t + '»'),
+    el('div', { class: 'w-quote-author' }, '— ' + QUOTE_TODAY.a)
+  );
+  return w;
+}
+function buildWidgetPhoto() {
+  const w = el('div', { class: 'widget-card w-photo' });
+  const close = el('button', { class: 'widget-close', style: { position: 'absolute', top: '12px', right: '12px', zIndex: 2 }, onclick: (e) => { e.stopPropagation(); OS.state.widgets.photo = false; saveState(); renderWidgets(); } }, '×');
+  w.append(
+    close,
+    el('img', { src: PHOTO_TODAY, alt: '', loading: 'lazy' })
+  );
+  return w;
+}
+function buildWidgetCountdown() {
+  const w = el('div', { class: 'widget-card w-countdown' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.countdown = false; saveState(); renderWidgets(); } }, '×');
+  // До нового года
+  const now = new Date();
+  const ny = new Date(now.getFullYear() + (now.getMonth() === 11 && now.getDate() > 31 ? 1 : (now.getMonth() < 11 ? 0 : 1)), 0, 1);
+  const diff = ny - now;
+  const days = Math.floor(diff / 86400000);
+  const hrs = Math.floor((diff % 86400000) / 3600000);
+  const timeEl = el('div', { class: 'w-countdown-time' }, `${days}д ${pad(hrs)}ч`);
+  w.append(
+    el('div', { class: 'widget-header' }, '🎉 До Нового года', close),
+    timeEl,
+    el('div', { class: 'w-countdown-label' }, 'Осталось времени')
+  );
+  return w;
+}
+function buildWidgetSteps() {
+  const w = el('div', { class: 'widget-card w-steps' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.steps = false; saveState(); renderWidgets(); } }, '×');
+  const steps = 3421 + Math.floor(Math.random() * 3000);
+  const goal = 10000;
+  const pct = Math.min(100, Math.round(steps / goal * 100));
+  w.append(
+    el('div', { class: 'widget-header' }, '👟 Шаги', close),
+    el('div', { class: 'w-steps-count' }, steps.toLocaleString('ru-RU')),
+    el('div', { class: 'w-steps-label' }, `${pct}% от цели ${goal.toLocaleString('ru-RU')}`),
+    el('div', { class: 'w-steps-bar' }, el('div', { style: { width: pct + '%' } }))
+  );
+  return w;
+}
+function buildWidgetActions() {
+  const w = el('div', { class: 'widget-card w-actions' });
+  const close = el('button', { class: 'widget-close', onclick: (e) => { e.stopPropagation(); OS.state.widgets.actions = false; saveState(); renderWidgets(); } }, '×');
+  const grid = el('div', { class: 'w-actions-grid' });
+  const actions = [
+    { icon: '🌓', action: () => { OS.state.theme = OS.state.theme === 'light' ? 'dark' : 'light'; applyTheme(); saveState(); } },
+    { icon: '🎵', action: () => openApp('music') },
+    { icon: '✅', action: () => openApp('todo') },
+    { icon: '⚙️', action: () => openApp('settings') },
+    { icon: '🌐', action: () => openApp('browser') },
+    { icon: '🛍️', action: () => openApp('store') },
+    { icon: '📁', action: () => openApp('files') },
+    { icon: '✨', action: () => openApp('ai') },
+  ];
+  actions.forEach(a => {
+    grid.appendChild(el('button', { class: 'w-action-btn', type: 'button', onclick: a.action }, a.icon));
+  });
+  w.append(el('div', { class: 'widget-header' }, '⚡ Быстрые действия', close), grid);
+  return w;
+}
+
+function renderWidgets() {
+  const carousel = $('#widgetCarousel'); if (!carousel) return;
+  carousel.innerHTML = '';
+  const builders = {
+    clock: buildWidgetClock, weather: buildWidgetWeather, calendar: buildWidgetCalendar,
+    todo: buildWidgetTodo, music: buildWidgetMusic, battery: buildWidgetBattery,
+    quote: buildWidgetQuote, photo: buildWidgetPhoto, countdown: buildWidgetCountdown,
+    steps: buildWidgetSteps, actions: buildWidgetActions,
+  };
+  Object.keys(builders).forEach(k => {
+    if (OS.state.widgets[k]) carousel.appendChild(builders[k]());
+  });
+  if (carousel.children.length === 0) {
+    carousel.appendChild(el('div', { class: 'widget-card', style: { textAlign: 'center', padding: '30px', color: 'var(--text-dim)', fontSize: '13px' } }, 'Все виджеты скрыты. Включите в Настройках → Виджеты.'));
+  }
+}
+
+/* ============================================================
+   AMBIENT
+   ============================================================ */
+class AmbientPlayer {
+  constructor() { this.ctx = null; this.nodes = []; this.timers = []; this.scene = null; this.volume = 0.5; }
+  ensure() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+  noise(type) {
+    const ctx = this.ctx; const size = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    const data = buffer.getChannelData(0); let last = 0;
+    for (let i = 0; i < size; i++) {
+      const w = Math.random() * 2 - 1;
+      if (type === 'white') data[i] = w;
+      else if (type === 'pink') { last = 0.99 * last + 0.01 * w; data[i] = last * 3; }
+      else { last = (last + 0.02 * w) / 1.02; data[i] = last * 3.5; }
+    }
+    const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+    return src;
+  }
+  stop() {
+    this.timers.forEach(t => clearInterval(t)); this.timers = [];
+    this.nodes.forEach(n => { try { n.stop && n.stop(); } catch(e) {} try { n.disconnect && n.disconnect(); } catch(e) {} });
+    this.nodes = []; this.scene = null;
+  }
+  setVolume(v) { this.volume = v; const g = this.nodes.find(n => n._isMaster); if (g) g.gain.value = v; }
+  play(scene) {
+    this.ensure(); this.stop(); this.scene = scene;
+    const ctx = this.ctx;
+    const master = ctx.createGain(); master.gain.value = this.volume; master._isMaster = true; master.connect(ctx.destination);
+    this.nodes.push(master);
+    if (scene === 'rain') {
+      const src = this.noise('pink'); const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 700;
+      src.connect(f).connect(master); src.start(); this.nodes.push(src, f);
+    } else if (scene === 'waves') {
+      const src = this.noise('brown'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+      const g = ctx.createGain(); g.gain.value = 0.5;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.12;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 0.35;
+      lfo.connect(lfoG).connect(g.gain);
+      src.connect(f).connect(g).connect(master); src.start(); lfo.start(); this.nodes.push(src, f, g, lfo, lfoG);
+    } else if (scene === 'forest') {
+      const src = this.noise('pink'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500;
+      src.connect(f).connect(master); src.start(); this.nodes.push(src, f);
+      const t = setInterval(() => {
+        if (this.scene !== 'forest') { clearInterval(t); return; }
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.frequency.setValueAtTime(2000 + Math.random() * 1500, ctx.currentTime);
+        o.frequency.linearRampToValueAtTime(3000 + Math.random() * 1500, ctx.currentTime + 0.1);
+        g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+        g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.18);
+        o.connect(g).connect(master); o.start(); o.stop(ctx.currentTime + 0.2);
+      }, 1800 + Math.random() * 2500);
+      this.timers.push(t);
+    } else if (scene === 'fire') {
+      const src = this.noise('brown'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+      src.connect(f).connect(master); src.start(); this.nodes.push(src, f);
+      const t = setInterval(() => {
+        if (this.scene !== 'fire') { clearInterval(t); return; }
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.frequency.value = 150 + Math.random() * 500;
+        g.gain.setValueAtTime(0.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+        o.connect(g).connect(master); o.start(); o.stop(ctx.currentTime + 0.05);
+      }, 90 + Math.random() * 200);
+      this.timers.push(t);
+    } else if (scene === 'coffee') {
+      const src = this.noise('brown'); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 800; f.Q.value = 2;
+      src.connect(f).connect(master); src.start(); this.nodes.push(src, f);
+    }
+  }
+}
+const AMBIENT = new AmbientPlayer();
+
+/* ============================================================
+   PASSWORD
+   ============================================================ */
+function showPasswordPrompt() {
+  return new Promise((resolve) => {
+    const modal = $('#passwordModal'), card = $('#passwordCard'), input = $('#pwInput');
+    const toggle = $('#pwToggle'), errorEl = $('#pwError'), submitBtn = $('#pwSubmit'), cancelBtn = $('#pwCancel');
+    const av = $('#pwAvatar');
+    av.innerHTML = '';
+    if (OS.state.avatarData) av.appendChild(el('img', { src: OS.state.avatarData, alt: '' }));
+    else av.textContent = OS.state.avatarEmoji || '👤';
+    $('#pwName').textContent = displayNameNow();
+    input.value = ''; input.type = 'password'; toggle.textContent = '👁️';
+    errorEl.textContent = ''; errorEl.classList.remove('show');
+    modal.classList.add('active');
+    setTimeout(() => input.focus(), 120);
+    function cleanup() {
+      modal.classList.remove('active');
+      input.removeEventListener('keydown', onKey); toggle.removeEventListener('click', onToggle);
+      submitBtn.removeEventListener('click', onSubmit); cancelBtn.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onBackdrop);
+    }
+    function onKey(e) { if (e.key === 'Enter') { e.preventDefault(); onSubmit(); } else if (e.key === 'Escape') { e.preventDefault(); onCancel(); } }
+    function onToggle(e) { e.preventDefault(); input.type = input.type === 'password' ? 'text' : 'password'; toggle.textContent = input.type === 'password' ? '👁️' : '🙈'; input.focus(); }
+    function onSubmit() {
+      if (input.value === OS.state.password) { submitBtn.disabled = true; cleanup(); resolve(true); }
+      else { errorEl.textContent = 'Неверный пароль'; errorEl.classList.add('show'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); input.select(); }
+    }
+    function onCancel() { cleanup(); resolve(false); }
+    function onBackdrop(e) { if (e.target === modal) onCancel(); }
+    input.addEventListener('keydown', onKey); toggle.addEventListener('click', onToggle);
+    submitBtn.addEventListener('click', onSubmit); cancelBtn.addEventListener('click', onCancel);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+$('#unlockBtn').onclick = async () => {
+  if (OS.state.password) { const ok = await showPasswordPrompt(); if (!ok) return; }
+  OS.state.unlocked = true;
+  $('#lockScreen').classList.add('hidden');
+  notify('Добро пожаловать, ' + displayNameNow());
+};
+
+/* ============================================================
+   SETUP
+   ============================================================ */
+let setupStep = 0;
+function showSetupWizard() {
+  $('#lockScreen').classList.add('hidden');
+  $('#setupWizard').classList.remove('hidden');
+  setupStep = 0;
+  renderSetupStep();
+}
+function renderSetupStep() {
+  const content = $('#setupContent');
+  content.innerHTML = '';
+  document.querySelectorAll('.setup-dot').forEach((d, i) => { d.classList.toggle('active', i === setupStep); d.classList.toggle('done', i < setupStep); });
+  $('#setupBack').style.visibility = setupStep === 0 ? 'hidden' : 'visible';
+  const nextBtn = $('#setupNext');
+  if (setupStep === 0) {
+    content.innerHTML = `<div class="setup-hero">🌌</div>
+      <h1 style="text-align:center;">Добро пожаловать в AuroraOS</h1>
+      <p class="setup-sub" style="text-align:center;">Мобильная версия. Настроим за минуту.</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px; font-size:13px; color:var(--text-dim);">
+        <div>✨ Профиль с аватаркой</div><div>🎨 Тема и акцент</div>
+        <div>🧩 Виджеты</div><div>🔒 Пароль (опционально)</div>
+      </div>`;
+    nextBtn.textContent = 'Начать';
+  } else if (setupStep === 1) {
+    content.innerHTML = `
+      <h2>Профиль</h2>
+      <p class="setup-sub">Как вас будет видеть система.</p>
+      <div class="setup-avatar-row">
+        <div class="setup-avatar" id="setupAvatarPreview">👤</div>
+        <div class="setup-avatar-actions">
+          <button type="button" class="setup-btn-secondary" onclick="document.getElementById('setupAvatarInput').click()">📷 Загрузить</button>
+          <input type="file" id="setupAvatarInput" accept="image/*" style="display:none" onchange="handleSetupAvatarUpload(event)">
+          <div class="avatar-presets-row" id="setupAvatarPresets"></div>
+        </div>
+      </div>
+      <label class="setup-field">Имя<input type="text" id="setupUserName" maxlength="32" placeholder="Пользователь"></label>
+      <label class="setup-field">Отображаемое имя<input type="text" id="setupDisplayName" maxlength="48" placeholder="Алекс"></label>`;
+    $('#setupUserName').value = OS.state.userName || 'Пользователь';
+    $('#setupDisplayName').value = OS.state.displayName || '';
+    $('#setupUserName').oninput = (e) => { OS.state.userName = e.target.value || 'Пользователь'; };
+    $('#setupDisplayName').oninput = (e) => { OS.state.displayName = e.target.value; };
+    fillAvatar($('#setupAvatarPreview')); renderSetupAvatarPresets();
+    nextBtn.textContent = 'Далее';
+  } else if (setupStep === 2) {
+    content.innerHTML = `
+      <h2>Тема</h2>
+      <p class="setup-sub">Тёмная или светлая?</p>
+      <div class="theme-choice">
+        <button type="button" class="theme-option" data-theme="dark">🌙<span>Тёмная</span></button>
+        <button type="button" class="theme-option" data-theme="light">☀️<span>Светлая</span></button>
+      </div>
+      <label class="setup-field">Акцент<input type="color" id="setupAccent"></label>`;
+    $('#setupAccent').value = OS.state.accent;
+    document.querySelectorAll('.theme-option').forEach(b => {
+      b.classList.toggle('selected', b.dataset.theme === OS.state.theme);
+      b.onclick = () => { OS.state.theme = b.dataset.theme; applyTheme(); document.querySelectorAll('.theme-option').forEach(x => x.classList.toggle('selected', x.dataset.theme === OS.state.theme)); };
+    });
+    $('#setupAccent').oninput = (e) => { OS.state.accent = e.target.value; applyAccent(); };
+    nextBtn.textContent = 'Далее';
+  } else if (setupStep === 3) {
+    content.innerHTML = `
+      <h2>Пароль</h2>
+      <p class="setup-sub">Можно оставить пустым.</p>
+      <label class="setup-field">Пароль<input type="password" id="setupPassword" placeholder="Без пароля"></label>
+      <p class="setup-hint">Хранится в localStorage. Только для демо.</p>`;
+    $('#setupPassword').value = OS.state.password || '';
+    $('#setupPassword').oninput = (e) => { OS.state.password = e.target.value; };
+    nextBtn.textContent = 'Готово';
+  }
+}
+function handleSetupAvatarUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  if (file.size > 3 * 1024 * 1024) { notify('Файл слишком большой'); return; }
+  const r = new FileReader();
+  r.onload = (ev) => { OS.state.avatarData = ev.target.result; OS.state.avatarEmoji = null; fillAvatar($('#setupAvatarPreview')); renderSetupAvatarPresets(); };
+  r.readAsDataURL(file);
+}
+function renderSetupAvatarPresets() {
+  const row = $('#setupAvatarPresets'); if (!row) return;
+  row.innerHTML = ''; row.appendChild(el('div', { class: 'preset-label' }, 'Или emoji:'));
+  AVATAR_EMOJIS.forEach(e => {
+    row.appendChild(el('button', {
+      type: 'button',
+      class: 'avatar-preset' + (OS.state.avatarEmoji === e && !OS.state.avatarData ? ' selected' : ''),
+      onclick: () => { OS.state.avatarData = null; OS.state.avatarEmoji = e; fillAvatar($('#setupAvatarPreview')); renderSetupAvatarPresets(); }
+    }, e));
+  });
+}
+$('#setupBack').onclick = () => { if (setupStep > 0) { setupStep--; renderSetupStep(); } };
+$('#setupNext').onclick = () => { if (setupStep < 3) { setupStep++; renderSetupStep(); } else finishSetup(); };
+function finishSetup() {
+  OS.state.setupCompleted = true; saveState(); applyAllSettings();
+  $('#lockAccountName').textContent = displayNameNow();
+  fillAvatar($('#lockAvatar'));
+  $('#setupWizard').classList.add('hidden');
+  if (OS.state.password) $('#lockScreen').classList.remove('hidden');
+  else { OS.state.unlocked = true; $('#lockScreen').classList.add('hidden'); }
+  notify('Добро пожаловать, ' + displayNameNow() + '!');
+  renderHome(); renderWidgets();
+}
+
+/* ============================================================
+   APPS
+   ============================================================ */
+OS.apps = {
+  store:    { title:'Магазин', icon:'🛍️', render: () => buildStore() },
+  browser:  { title:'Браузер', icon:'🌐', render: () => buildBrowser() },
+  files:    { title:'Проводник', icon:'📁', render: () => buildFiles() },
+  ai:       { title:'AI', icon:'✨', render: () => buildAI() },
+  terminal: { title:'Терминал', icon:'⌨️', render: () => buildTerminal() },
+  notes:    { title:'Заметки', icon:'📝', content:'', render: () => buildNotes() },
+  calc:     { title:'Калькулятор', icon:'🧮', render: () => buildCalc() },
+  settings: { title:'Настройки', icon:'⚙️', render: () => buildSettings() },
+  calendar: { title:'Календарь', icon:'📅', render: () => buildCalendar() },
+  todo:     { title:'Задачи', icon:'✅', render: () => buildTodo() },
+  music:    { title:'Эмбиент', icon:'🎵', render: () => buildMusic() },
+  trash:    { title:'Корзина', icon:'🗑️', render: () => buildTrash() },
+};
+
+/* APP VIEW */
+function openApp(appId) {
+  const app = OS.apps[appId]; if (!app) return;
+  OS.currentApp = appId;
+  $('#appTitle').textContent = app.title;
+  const body = $('#appBody'); body.innerHTML = '';
+  body.appendChild(app.render());
+  $('#appView').classList.add('open');
+}
+function closeApp() {
+  $('#appView').classList.remove('open');
+  OS.currentApp = null;
+}
+$('#appBack').onclick = closeApp;
+$('#appMore').onclick = () => {
+  const items = [
+    { label: 'ℹ️ ' + (OS.apps[OS.currentApp]?.title || 'App'), action: () => notify(OS.apps[OS.currentApp]?.title || '') },
+    { label: '🏠 На главный', action: closeApp },
+  ];
+  showContextMenu(items, 20, 100);
+};
+
+/* ============================================================
+   HOME — MULTI-PAGE
+   ============================================================ */
+const APPS_PER_PAGE = 20;
+const APPS_PER_PAGE_0 = 8; // меньше на странице 0, т.к. сверху виджеты
+
+function renderHome() {
+  const container = $('#pagesContainer');
+  container.innerHTML = '';
+
+  const allApps = [];
+  const builtins = ['store','browser','files','ai','terminal','notes','calc','todo','music','settings','calendar','trash'];
+  for (const id of builtins) {
+    const app = OS.apps[id]; if (!app) continue;
+    allApps.push({ type: 'builtin', id, icon: app.icon, title: app.title });
+  }
+  for (const id in OS.installed) {
+    const app = OS.installed[id];
+    allApps.push({ type: 'webapp', app, icon: null, title: app.name, imgSrc: faviconUrl(app.domain) });
+  }
+
+  // Пагинация
+  const pages = [];
+  pages.push(allApps.slice(0, APPS_PER_PAGE_0));
+  let i = APPS_PER_PAGE_0;
+  while (i < allApps.length) {
+    pages.push(allApps.slice(i, i + APPS_PER_PAGE));
+    i += APPS_PER_PAGE;
+  }
+
+  pages.forEach((apps, idx) => {
+    const pageEl = el('div', { class: 'page' });
+    pageEl.dataset.page = idx;
+
+    if (idx === 0) {
+      const wc = el('div', { id: 'widgetCarousel' });
+      pageEl.appendChild(wc);
+    }
+
+    const grid = el('div', { class: 'app-grid' });
+    apps.forEach(a => {
+      const icon = el('div', { class: 'app-icon' });
+      const glyph = a.imgSrc
+        ? el('img', { class: 'glyph', src: a.imgSrc, alt: a.title, loading: 'lazy' })
+        : el('div', { class: 'glyph' }, a.icon);
+      icon.append(glyph, el('span', { class: 'label' }, a.title));
+      icon.onclick = () => {
+        if (a.type === 'builtin') openApp(a.id);
+        else openWebApp(a.app);
+      };
+      // Долгое нажатие
+      let pressTimer;
+      icon.addEventListener('touchstart', () => { pressTimer = setTimeout(() => {
+        showContextMenu([
+          { label: 'ℹ️ ' + a.title, action: () => notify(a.title) },
+          { label: '✖️ Отмена', action: () => {} }
+        ], 20, 200);
+      }, 600); }, { passive: true });
+      icon.addEventListener('touchend', () => clearTimeout(pressTimer));
+      icon.addEventListener('touchmove', () => clearTimeout(pressTimer));
+      grid.appendChild(icon);
+    });
+    pageEl.appendChild(grid);
+    container.appendChild(pageEl);
+  });
+
+  renderWidgets();
+  renderDock();
+  updatePageDots();
+
+  // Сброс на первую страницу при перерендере
+  container.scrollLeft = 0;
+}
+
+function updatePageDots() {
+  const dots = $('#pageDots'); if (!dots) return;
+  const pc = $('#pagesContainer'); if (!pc) return;
+  const count = pc.children.length;
+  const idx = Math.round(pc.scrollLeft / pc.clientWidth);
+  dots.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    dots.appendChild(el('div', { class: 'page-dot' + (i === idx ? ' active' : '') }));
+  }
+}
+const pagesContainer = $('#pagesContainer');
+if (pagesContainer) {
+  let scrollRAF = null;
+  pagesContainer.addEventListener('scroll', () => {
+    if (scrollRAF) return;
+    scrollRAF = requestAnimationFrame(() => {
+      scrollRAF = null;
+      updatePageDots();
+    });
+  }, { passive: true });
+}
+
+function renderDock() {
+  const dock = $('#bottomDock'); dock.innerHTML = '';
+  const pinned = ['browser','files','ai','todo','settings'];
+  for (const id of pinned) {
+    const app = OS.apps[id]; if (!app) continue;
+    const btn = el('div', { class: 'dock-app', title: app.title, onclick: () => openApp(id) }, app.icon);
+    dock.appendChild(btn);
+  }
+}
+
+function openWebApp(app) {
+  OS.currentApp = 'webapp-' + app.id;
+  $('#appTitle').textContent = app.name;
+  const body = $('#appBody'); body.innerHTML = '';
+  body.appendChild(buildBrowserWindow(app.url, app.name));
+  $('#appView').classList.add('open');
+}
+
+/* ============================================================
+   APP BUILDERS
+   ============================================================ */
+function buildStore() {
+  const shell = el('div', { class: 'store-shell' });
+  const search = el('input', { class: 'store-search', placeholder: 'Поиск приложений…' });
+  const grid = el('div', { class: 'store-grid' });
+  function render() {
+    const q = search.value.toLowerCase();
+    grid.innerHTML = '';
+    STORE_APPS.filter(a => !q || a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q)).forEach(app => {
+      const installed = !!OS.installed[app.id];
+      const card = el('div', { class: 'store-card' },
+        el('div', { class: 'icon' }, el('img', { src: faviconUrl(app.domain), alt: app.name, loading: 'lazy' })),
+        el('div', { class: 'info' }, el('h4', {}, app.name), el('p', {}, app.desc)),
+        el('button', { class: installed ? 'installed' : '', onclick: (e) => {
+          e.stopPropagation();
+          if (OS.installed[app.id]) { delete OS.installed[app.id]; saveState(); render(); renderHome(); notify(`«${app.name}» удалён`); }
+          else { OS.installed[app.id] = app; saveState(); render(); renderHome(); notify(`«${app.name}» установлен`); }
+        }}, installed ? 'Удалить' : 'Установить')
+      );
+      card.onclick = () => { if (!OS.installed[app.id]) OS.installed[app.id] = app; saveState(); render(); renderHome(); openWebApp(app); };
+      grid.appendChild(card);
+    });
+  }
+  search.oninput = render;
+  shell.append(search, grid);
+  render();
+  return shell;
+}
+
+function buildFiles(startPath = '/Desktop') {
+  const shell = el('div', { class: 'files-shell' });
+  let currentPath = startPath;
+  const toolbar = el('div', { class: 'files-toolbar' });
+  const btnBack = el('button', {}, '←');
+  const pathDisplay = el('div', { class: 'path' }, currentPath);
+  const btnNewFolder = el('button', {}, '📁+');
+  const btnNewFile = el('button', {}, '📄+');
+  toolbar.append(btnBack, pathDisplay, btnNewFolder, btnNewFile);
+  const grid = el('div', { class: 'file-grid' });
+  shell.append(toolbar, grid);
+  function renderDir() {
+    pathDisplay.textContent = currentPath;
+    grid.innerHTML = '';
+    const items = OS.fs[currentPath] || [];
+    if (items.length === 0) grid.appendChild(el('div', { style: { color:'var(--text-dim)', fontSize:'13px', gridColumn:'1 / -1', textAlign:'center', marginTop:'20px' } }, 'Папка пуста'));
+    items.forEach((item, index) => {
+      const icon = item.type === 'folder' ? '📁' : '📄';
+      const itemEl = el('div', { class: 'file-item' }, el('div', { class: 'icon' }, icon), el('span', {}, item.name));
+      itemEl.onclick = () => {
+        if (item.type === 'folder') { currentPath = currentPath === '/' ? '/' + item.name : currentPath + '/' + item.name; renderDir(); }
+        else openTextEditor(currentPath + '/' + item.name, item.name, item.content);
+      };
+      let pt;
+      itemEl.addEventListener('touchstart', () => { pt = setTimeout(() => showFileMenu(item, index), 600); }, { passive: true });
+      itemEl.addEventListener('touchend', () => clearTimeout(pt));
+      itemEl.addEventListener('touchmove', () => clearTimeout(pt));
+      grid.appendChild(itemEl);
+    });
+  }
+  function showFileMenu(item, index) {
+    showContextMenu([
+      { label: '🗑️ Удалить', action: () => {
+        OS.trash.push({ item: { ...item }, originalPath: currentPath, deletedAt: Date.now() }); saveTrash();
+        OS.fs[currentPath].splice(index, 1);
+        if (item.type === 'folder') Object.keys(OS.fs).forEach(k => { if (k.startsWith(currentPath + '/' + item.name)) delete OS.fs[k]; });
+        saveFs(); renderDir(); notify(`«${item.name}» в корзине`);
+      }},
+      { label: '✖️ Отмена', action: () => {} }
+    ], 30, 100);
+  }
+  btnBack.onclick = () => { if (currentPath === '/') return; const p = currentPath.split('/').filter(Boolean); p.pop(); currentPath = '/' + p.join('/'); if (currentPath === '') currentPath = '/'; renderDir(); };
+  btnNewFolder.onclick = () => { const name = prompt('Имя папки:'); if (name && name.trim()) { const fn = name.trim(); if (!OS.fs[currentPath]) OS.fs[currentPath] = []; OS.fs[currentPath].push({ name: fn, type: 'folder' }); const np = currentPath === '/' ? '/' + fn : currentPath + '/' + fn; if (!OS.fs[np]) OS.fs[np] = []; saveFs(); renderDir(); } };
+  btnNewFile.onclick = () => { const name = prompt('Имя файла:'); if (name && name.trim()) { const fn = name.trim(); if (!OS.fs[currentPath]) OS.fs[currentPath] = []; OS.fs[currentPath].push({ name: fn, type: 'file', content: '' }); saveFs(); renderDir(); } };
+  renderDir();
+  return shell;
+}
+function openTextEditor(path, name, content = '') {
+  OS.currentApp = 'editor-' + Date.now();
+  $('#appTitle').textContent = name;
+  const body = $('#appBody'); body.innerHTML = '';
+  const shell = el('div', { class: 'notes-shell' });
+  const ta = el('textarea', { placeholder: 'Введите текст...' });
+  ta.value = content;
+  ta.oninput = () => {
+    const parts = path.split('/'); const fn = parts.pop(); const dp = parts.join('/') || '/';
+    const fileObj = OS.fs[dp]?.find(f => f.name === fn);
+    if (fileObj) { fileObj.content = ta.value; saveFs(); }
+  };
+  shell.appendChild(ta);
+  body.appendChild(shell);
+  $('#appView').classList.add('open');
+}
+function buildBrowser() { return buildBrowserWindow('local://start', 'Браузер'); }
+function buildBrowserWindow(initialUrl, title) {
+  const shell = el('div', { class: 'browser-shell' });
+  const toolbar = el('div', { class: 'browser-toolbar' });
+  const urlInput = el('input', { type: 'text', value: initialUrl === 'local://start' ? '' : initialUrl, placeholder: 'Адрес или поиск' });
+  const view = el('div', { class: 'browser-view' });
+  const btnReload = el('button', {}, '⟳');
+  const btnHome = el('button', {}, '⌂');
+  let currentUrl = initialUrl, timeoutId = null;
+  function normalizeUrl(v) {
+    v = v.trim(); if (!v) return 'local://start';
+    if (/^https?:\/\//i.test(v)) return v;
+    if (/^[\w-]+(\.[\w-]+)+/.test(v)) return 'https://' + v;
+    return 'https://html.duckduckgo.com/?q=' + encodeURIComponent(v);
+  }
+  function load(url) {
+    clearTimeout(timeoutId); currentUrl = url;
+    urlInput.value = url === 'local://start' ? '' : url;
+    view.innerHTML = '';
+    if (url === 'local://start') {
+      view.appendChild(el('div', { style: { padding:'30px', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', background:'var(--bg-1)', color:'var(--text)' } },
+        el('h2', { style: { fontSize:'22px', marginBottom:'14px' } }, 'Aurora Browser'),
+        el('p', { style: { color:'var(--text-dim)', marginBottom:'30px', textAlign:'center', fontSize:'13px' } }, 'Введите адрес. Поиск через DuckDuckGo.')
+      ));
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.src = url; iframe.style.cssText = 'width:100%;height:100%;border:none';
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+    timeoutId = setTimeout(() => { view.innerHTML = ''; view.appendChild(el('div', { class:'browser-blocked' }, el('div', { style:{fontSize:'36px'} }, '🚫'), el('div', {}, 'Сайт не ответил'))); }, 10000);
+    iframe.onload = () => clearTimeout(timeoutId);
+    view.appendChild(iframe);
+  }
+  btnReload.onclick = () => load(currentUrl);
+  btnHome.onclick = () => load('local://start');
+  urlInput.onkeydown = (e) => { if (e.key === 'Enter') { load(normalizeUrl(urlInput.value)); urlInput.blur(); } };
+  toolbar.append(btnReload, btnHome, urlInput);
+  shell.append(toolbar, view);
+  load(initialUrl);
+  return shell;
+}
+
+function buildAI() {
+  const shell = el('div', { class: 'ai-shell' });
+  const head = el('div', { class: 'ai-head' }, el('h3', {}, '✨ AI Ассистент'), el('button', { onclick: () => { OS.ai.history = []; renderMessages(); } }, 'Очистить'));
+  const messages = el('div', { class: 'ai-messages' });
+  const inputRow = el('div', { class: 'ai-input-row' });
+  const textarea = el('textarea', { placeholder: 'Спросите…', rows: 1 });
+  const sendBtn = el('button', {}, '→');
+  inputRow.append(textarea, sendBtn);
+  function renderMessages() {
+    messages.innerHTML = '';
+    if (OS.ai.history.length === 0) messages.appendChild(el('div', { class: 'ai-msg assistant' }, 'Привет! Открой Настройки → AI чтобы ввести ключ.'));
+    for (const m of OS.ai.history) { const d = el('div', { class: 'ai-msg ' + m.role }); d.innerHTML = formatMarkdown(m.content); messages.appendChild(d); }
+    messages.scrollTop = messages.scrollHeight;
+  }
+  async function send() {
+    const text = textarea.value.trim(); if (!text) return;
+    textarea.value = ''; textarea.style.height = 'auto';
+    OS.ai.history.push({ role: 'user', content: text });
+    renderMessages(); sendBtn.disabled = true;
+    const assistantEl = el('div', { class: 'ai-msg assistant' }, '…');
+    messages.appendChild(assistantEl); messages.scrollTop = messages.scrollHeight;
+    try {
+      if (!OS.ai.apiKey) {
+        await new Promise(r => setTimeout(r, 500));
+        assistantEl.textContent = 'Демо-ответ: введите API-ключ в настройках.';
+        OS.ai.history.push({ role: 'assistant', content: assistantEl.textContent });
+        return;
+      }
+      const response = await fetch(OS.ai.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + OS.ai.apiKey },
+        body: JSON.stringify({ model: OS.ai.model, temperature: OS.ai.temp, stream: true, messages: OS.ai.history.map(m => ({ role: m.role, content: m.content })) }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '', full = '';
+      assistantEl.textContent = '';
+      while (true) {
+        const { done, value } = await reader.read(); if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n'); buffer = lines.pop();
+        for (const line of lines) {
+          const l = line.trim(); if (!l.startsWith('data:')) continue;
+          const data = l.slice(5).trim(); if (data === '[DONE]') continue;
+          try { const j = JSON.parse(data); const delta = j.choices?.[0]?.delta?.content || ''; if (delta) { full += delta; assistantEl.innerHTML = formatMarkdown(full); messages.scrollTop = messages.scrollHeight; } } catch(e) {}
+        }
+      }
+      OS.ai.history.push({ role: 'assistant', content: full });
+    } catch (err) {
+      assistantEl.innerHTML = '<span style="color:var(--danger)">Ошибка: ' + escapeHtml(err.message) + '</span>';
+    } finally { sendBtn.disabled = false; }
+  }
+  sendBtn.onclick = send;
+  textarea.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+  textarea.oninput = () => { textarea.style.height = 'auto'; textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px'; };
+  shell.append(head, messages, inputRow);
+  renderMessages();
+  return shell;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function formatMarkdown(t) {
+  let h = escapeHtml(t);
+  h = h.replace(/```([\s\S]*?)```/g, (_, c) => `<pre><code>${c.trim()}</code></pre>`);
+  h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+  h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  h = h.replace(/\*([^*]+)\*/g, '<i>$1</i>');
+  h = h.replace(/\n/g, '<br>');
+  return h;
+}
+
+function buildTerminal() {
+  const shell = el('div', { class: 'term-shell' });
+  let cwd = '/home/user';
+  const fs = { '/home/user':['Documents','notes.txt'], '/home/user/Documents':['resume.txt'] };
+  function print(text, cls) { shell.appendChild(el('div', { class: 'term-line' + (cls ? ' ' + cls : '') }, text)); shell.scrollTop = shell.scrollHeight; }
+  function makePrompt() {
+    const line = el('div', { class: 'term-input-line' });
+    const ps = el('span', {}, `user@aurora:${cwd}$`);
+    const input = el('input', { type: 'text', autocomplete: 'off' });
+    line.append(ps, input); shell.appendChild(line); input.focus(); shell.scrollTop = shell.scrollHeight;
+    input.onkeydown = (e) => {
+      if (e.key !== 'Enter') return;
+      const cmd = input.value; input.disabled = true; line.remove();
+      print(`user@aurora:${cwd}$ ${cmd}`); exec(cmd); makePrompt();
+    };
+  }
+  function exec(raw) {
+    const [cmd, ...args] = raw.trim().split(/\s+/);
+    switch (cmd) {
+      case '': break;
+      case 'help': print('help, ls, pwd, open <app>, theme, clear'); break;
+      case 'pwd': print(cwd); break;
+      case 'ls': print((fs[cwd] || []).join('   ')); break;
+      case 'open': if (OS.apps[args[0]]) { closeApp(); setTimeout(() => openApp(args[0]), 100); } else print(`open: ${args[0]}: нет`, 'err'); break;
+      case 'theme': OS.state.theme = OS.state.theme === 'light' ? 'dark' : 'light'; applyTheme(); print('Тема: ' + OS.state.theme); break;
+      case 'clear': shell.innerHTML = ''; break;
+      default: print(`bash: ${cmd}: не найдено`, 'err');
+    }
+  }
+  print('AuroraOS Mobile Terminal v1.2'); print('Введите "help".'); print('');
+  makePrompt();
+  return shell;
+}
+
+function buildNotes() {
+  const shell = el('div', { class: 'notes-shell' });
+  const ta = el('textarea', { placeholder: 'Пишите здесь…' });
+  ta.value = OS.apps.notes.content || '';
+  ta.oninput = () => { OS.apps.notes.content = ta.value; saveState(); };
+  shell.appendChild(ta);
+  return shell;
+}
+function buildCalc() {
+  const shell = el('div', { class: 'calc-shell' });
+  const screen = el('div', { class: 'calc-screen' }, '0');
+  const grid = el('div', { class: 'calc-grid' });
+  let expr = '';
+  function update() { screen.textContent = expr || '0'; }
+  const buttons = ['C','←','%','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','=',''];
+  buttons.forEach(b => {
+    if (!b) { grid.appendChild(el('button', { style: { visibility: 'hidden' } }, '')); return; }
+    grid.appendChild(el('button', {
+      class: b === '=' ? 'eq' : ('+-*/%'.includes(b) || b === 'C' || b === '←') ? 'op' : '',
+      onclick: () => {
+        if (b === 'C') expr = '';
+        else if (b === '←') expr = expr.slice(0, -1);
+        else if (b === '=') { try { if (!/^[\d\s+\-*/.%()]+$/.test(expr)) throw new Error(); expr = String(Function('"use strict";return (' + expr + ')')()); } catch { expr = 'Ошибка'; } }
+        else expr += b;
+        update();
+      }
+    }, b));
+  });
+  shell.append(screen, grid);
+  return shell;
+}
+function buildTodo() {
+  const shell = el('div', { class: 'todo-shell' });
+  const inputRow = el('div', { class: 'todo-input-row' });
+  const inp = el('input', { type: 'text', placeholder: 'Новая задача…', maxlength: '200' });
+  const btn = el('button', { type: 'button' }, '+');
+  inputRow.append(inp, btn);
+  const list = el('div', { class: 'todo-list' });
+  const stats = el('div', { class: 'todo-stats' });
+  shell.append(inputRow, list, stats);
+  function render() {
+    list.innerHTML = '';
+    if (OS.todos.length === 0) list.appendChild(el('div', { class: 'todo-empty' }, '✨ Задач нет'));
+    OS.todos.forEach((t, i) => {
+      list.appendChild(el('div', { class: 'todo-item' + (t.done ? ' done' : '') },
+        el('div', { class: 'todo-check', onclick: () => { OS.todos[i].done = !OS.todos[i].done; saveTodos(); render(); renderWidgets(); } }),
+        el('div', { class: 'todo-text' }, t.text),
+        el('button', { class: 'todo-del', onclick: () => { OS.todos.splice(i, 1); saveTodos(); render(); renderWidgets(); } }, '×')
+      ));
+    });
+    const done = OS.todos.filter(t => t.done).length;
+    stats.textContent = OS.todos.length === 0 ? '' : `${done} из ${OS.todos.length} выполнено`;
+  }
+  function add() { const text = inp.value.trim(); if (!text) return; OS.todos.push({ text, done: false, at: Date.now() }); saveTodos(); inp.value = ''; render(); renderWidgets(); }
+  btn.onclick = add;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') add(); };
+  render();
+  return shell;
+}
+function buildMusic() {
+  const shell = el('div', { class: 'music-shell' });
+  const head = el('div', { class: 'music-head' }, el('h3', {}, '🎵 Эмбиент'), el('p', {}, 'Web Audio API'));
+  const scenes = el('div', { class: 'music-scenes' });
+  const SCENES = [
+    { id: 'rain', emoji: '🌧️', name: 'Дождь' },
+    { id: 'waves', emoji: '🌊', name: 'Волны' },
+    { id: 'forest', emoji: '🌲', name: 'Лес' },
+    { id: 'fire', emoji: '🔥', name: 'Камин' },
+    { id: 'coffee', emoji: '☕', name: 'Кафе' },
+  ];
+  SCENES.forEach(s => {
+    scenes.appendChild(el('button', {
+      type: 'button', class: 'music-scene' + (AMBIENT.scene === s.id ? ' active' : ''),
+      onclick: () => { if (AMBIENT.scene === s.id) AMBIENT.stop(); else AMBIENT.play(s.id); renderScenes(); updateNow(); renderWidgets(); }
+    }, el('div', { class: 'scene-emoji' }, s.emoji), s.name));
+  });
+  function renderScenes() { [...scenes.children].forEach((btn, i) => btn.classList.toggle('active', AMBIENT.scene === SCENES[i].id)); }
+  const controls = el('div', { class: 'music-controls' });
+  const volLabel = el('label', {}, el('span', {}, 'Громкость'), el('span', { id: 'mvolVal' }, Math.round(AMBIENT.volume * 100) + '%'));
+  const volSlider = el('input', { type: 'range', min: '0', max: '100', value: String(AMBIENT.volume * 100) });
+  volSlider.oninput = (e) => { AMBIENT.setVolume(parseInt(e.target.value) / 100); const v = $('#mvolVal'); if (v) v.textContent = e.target.value + '%'; };
+  controls.append(volLabel, volSlider);
+  const now = el('div', { class: 'music-now' });
+  const stopBtn = el('button', { class: 'music-stop', type: 'button', onclick: () => { AMBIENT.stop(); renderScenes(); updateNow(); renderWidgets(); }}, '⏹ Остановить');
+  function updateNow() {
+    const s = SCENES.find(x => x.id === AMBIENT.scene);
+    now.innerHTML = s ? `Сейчас: <b>${s.emoji} ${s.name}</b>` : 'Ничего не играет';
+    stopBtn.disabled = !s;
+  }
+  shell.append(head, scenes, controls, now, stopBtn);
+  updateNow();
+  return shell;
+}
+function buildTrash() {
+  const shell = el('div', { class: 'trash-shell' });
+  const toolbar = el('div', { class: 'trash-toolbar' });
+  const info = el('div', { class: 'trash-info' });
+  const btnEmpty = el('button', { class: 'danger', type: 'button', onclick: () => {
+    if (OS.trash.length === 0) return;
+    if (confirm('Очистить корзину?')) { OS.trash = []; saveTrash(); render(); notify('Корзина очищена'); }
+  }}, 'Очистить');
+  toolbar.append(info, btnEmpty);
+  const list = el('div', { class: 'trash-list' });
+  shell.append(toolbar, list);
+  function render() {
+    info.textContent = OS.trash.length === 0 ? 'Пусто' : `${OS.trash.length} элемент(ов)`;
+    list.innerHTML = '';
+    if (OS.trash.length === 0) { list.appendChild(el('div', { class: 'trash-empty-state' }, el('div', { class: 'emoji' }, '🗑️'), el('div', {}, 'Корзина пуста'))); return; }
+    OS.trash.forEach((t, i) => {
+      const ic = t.item.type === 'folder' ? '📁' : '📄';
+      list.appendChild(el('div', { class: 'trash-item' },
+        el('div', { class: 'ti-icon' }, ic),
+        el('div', { class: 'ti-info' }, el('div', { class: 'ti-name' }, t.item.name), el('div', { class: 'ti-path' }, 'из ' + t.originalPath)),
+        el('button', { onclick: () => {
+          if (!OS.fs[t.originalPath]) OS.fs[t.originalPath] = [];
+          OS.fs[t.originalPath].push(t.item);
+          if (t.item.type === 'folder') { const np = t.originalPath === '/' ? '/' + t.item.name : t.originalPath + '/' + t.item.name; if (!OS.fs[np]) OS.fs[np] = []; }
+          OS.trash.splice(i, 1); saveTrash(); saveFs(); render(); notify('Восстановлено');
+        }}, '↩'),
+        el('button', { onclick: () => { OS.trash.splice(i, 1); saveTrash(); render(); } }, '🗑️')
+      ));
+    });
+  }
+  render();
+  return shell;
+}
+
+function buildCalendar() {
+  const shell = el('div', { class: 'settings-shell' });
+  const now = new Date();
+  shell.appendChild(el('h2', {}, now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })));
+  const grid = el('div', { style: { display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:'4px', marginTop:'12px' } });
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d => grid.appendChild(el('div', { style: { textAlign:'center', fontSize:'11px', color:'var(--text-dim)', padding:'4px' } }, d)));
+  const y = now.getFullYear(), m = now.getMonth();
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < offset; i++) grid.appendChild(el('div'));
+  for (let d = 1; d <= days; d++) {
+    const isToday = d === now.getDate();
+    grid.appendChild(el('div', { style: { textAlign:'center', padding:'10px 4px', borderRadius:'8px', fontSize:'13px', background: isToday ? 'var(--accent)' : 'var(--glass)', color: isToday ? '#fff' : 'var(--text)', fontWeight: isToday ? '700' : '400' } }, String(d)));
+  }
+  shell.appendChild(grid);
+  return shell;
+}
+
+function refreshProfileSettings() {
+  fillAvatar($('#settingsAvatar'));
+  const n = $('#settingsProfileName'); if (n) n.textContent = displayNameNow();
+  const u = $('#settingsProfileUsername'); if (u) u.textContent = '@' + OS.state.userName;
+  renderSettingsPresets();
+}
+function renderSettingsPresets() {
+  const row = $('#settingsPresets'); if (!row) return;
+  row.innerHTML = '';
+  AVATAR_EMOJIS.forEach(e => {
+    row.appendChild(el('button', {
+      class: 'avatar-preset' + (OS.state.avatarEmoji === e && !OS.state.avatarData ? ' selected' : ''),
+      type: 'button',
+      onclick: () => { OS.state.avatarData = null; OS.state.avatarEmoji = e; saveState(); refreshProfileSettings(); fillAvatar($('#lockAvatar')); }
+    }, e));
+  });
+}
+function buildThemePresets() {
+  const wrap = el('div', { class: 'theme-presets' });
+  THEME_PRESETS.forEach(p => {
+    const active = OS.state.accent === p.accent;
+    wrap.appendChild(el('button', {
+      class: 'theme-preset' + (active ? ' active' : ''),
+      type: 'button',
+      onclick: () => {
+        OS.state.accent = p.accent; OS.state.theme = p.theme;
+        applyAccent(); applyTheme(); saveState();
+        wrap.querySelectorAll('.theme-preset').forEach(x => x.classList.remove('active'));
+        wrap.children[THEME_PRESETS.indexOf(p)].classList.add('active');
+        notify(`Тема: ${p.name}`);
+      }
+    }, el('div', { class: 'preset-swatch', style: { background: p.accent } }), p.name));
+  });
+  return wrap;
+}
+function buildSettings() {
+  const shell = el('div', { class: 'settings-shell' });
+  shell.appendChild(el('h2', {}, 'Настройки'));
+
+  // PWA install banner
+  const canInstall = !window.matchMedia('(display-mode: standalone)').matches && (location.protocol === 'https:' || location.hostname === 'localhost');
+  const banner = el('div', { class: 'install-banner' },
+    el('div', { class: 'ib-icon' }, '📲'),
+    el('div', { class: 'ib-info' },
+      el('div', { class: 'ib-title' }, 'Установить AuroraOS'),
+      el('div', { class: 'ib-sub' }, canInstall ? 'Как приложение на главный экран' : 'Нужен HTTPS-хостинг (GitHub Pages, Netlify...)')
+    ),
+    el('button', { id: 'installBtn', type: 'button', onclick: async () => {
+      if (window.__auroraInstallPrompt) {
+        window.__auroraInstallPrompt.prompt();
+        const r = await window.__auroraInstallPrompt.userChoice;
+        if (r.outcome === 'accepted') notify('Установлено!');
+        window.__auroraInstallPrompt = null;
+      } else {
+        showContextMenu([
+          { label: '💡 Нужен HTTPS-хостинг', action: () => notify('Загрузите файл на GitHub Pages / Netlify') },
+          { label: '📱 Chrome: меню → "Установить"', action: () => {} },
+          { label: '📱 Safari: "Поделиться" → "На экран"', action: () => {} },
+        ], 20, 200);
+      }
+    }}, 'Установить')
+  );
+  shell.appendChild(banner);
+
+  const avatarEl = el('div', { class: 'profile-avatar', id: 'settingsAvatar' });
+  fillAvatar(avatarEl);
+  const g0 = el('div', { class: 'group' },
+    el('h3', {}, 'Профиль'),
+    el('div', { class: 'profile-header' }, avatarEl,
+      el('div', { class: 'profile-info' },
+        el('div', { class: 'profile-name', id: 'settingsProfileName' }, displayNameNow()),
+        el('div', { class: 'profile-username', id: 'settingsProfileUsername' }, '@' + OS.state.userName)
+      )
+    ),
+    el('div', { class: 'profile-actions' },
+      el('button', { class: 'profile-btn', type: 'button', onclick: () => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = (e) => {
+          const file = e.target.files[0]; if (!file) return;
+          if (file.size > 3 * 1024 * 1024) { notify('Файл слишком большой'); return; }
+          const r = new FileReader();
+          r.onload = (ev) => { OS.state.avatarData = ev.target.result; OS.state.avatarEmoji = null; saveState(); refreshProfileSettings(); fillAvatar($('#lockAvatar')); notify('Аватар обновлён'); };
+          r.readAsDataURL(file);
+        };
+        inp.click();
+      }}, '📷 Фото'),
+      el('button', { class: 'profile-btn', type: 'button', onclick: () => { OS.state.avatarData = null; OS.state.avatarEmoji = null; saveState(); refreshProfileSettings(); fillAvatar($('#lockAvatar')); } }, '🗑️ Сброс')
+    ),
+    el('div', { class: 'profile-presets', id: 'settingsPresets' }),
+    el('label', {}, 'Имя пользователя', el('input', { type: 'text', value: OS.state.userName, maxlength: '32', oninput: (e) => { OS.state.userName = e.target.value || 'Пользователь'; const u = $('#settingsProfileUsername'); if (u) u.textContent = '@' + OS.state.userName; saveState(); } })),
+    el('label', {}, 'Отображаемое имя', el('input', { type: 'text', value: OS.state.displayName, maxlength: '48', oninput: (e) => { OS.state.displayName = e.target.value; const n = $('#settingsProfileName'); if (n) n.textContent = displayNameNow(); $('#lockAccountName').textContent = displayNameNow(); saveState(); } })),
+    el('label', {}, 'Email', el('input', { type: 'email', value: OS.state.email || '', oninput: (e) => { OS.state.email = e.target.value; saveState(); } }))
+  );
+
+  const g1 = el('div', { class: 'group' },
+    el('h3', {}, 'Внешний вид'),
+    el('div', { class: 'toggle-row' }, el('span', {}, 'Тёмная тема'),
+      el('div', { class: 'toggle' + (OS.state.theme === 'dark' ? ' on' : ''), onclick: (e) => { OS.state.theme = OS.state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); e.target.classList.toggle('on', OS.state.theme === 'dark'); } })),
+    el('div', { style: { marginTop: '10px', marginBottom: '6px', fontSize: '12px', color: 'var(--text-dim)' } }, 'Пресеты тем:'),
+    buildThemePresets(),
+    el('label', {}, 'Обои', el('select', { onchange: (e) => { OS.state.wallpaper = e.target.value; OS.state.wallpaperData = null; applyWallpaper(); saveState(); } },
+      el('option', { value: 'default', selected: OS.state.wallpaper === 'default' }, 'По умолчанию'),
+      el('option', { value: 'gradient1', selected: OS.state.wallpaper === 'gradient1' }, 'Градиент 1'),
+      el('option', { value: 'gradient2', selected: OS.state.wallpaper === 'gradient2' }, 'Градиент 2'),
+      el('option', { value: 'nature', selected: OS.state.wallpaper === 'nature' }, 'Природа'),
+      el('option', { value: 'space', selected: OS.state.wallpaper === 'space' }, 'Космос')
+    )),
+    el('label', { style: { cursor:'pointer', display:'inline-block', padding:'10px 16px', background:'var(--glass)', border:'1px solid var(--border)', borderRadius:'10px', textAlign:'center', marginTop:'6px' } },
+      '📁 Свои обои',
+      el('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => { OS.state.wallpaperData = ev.target.result; applyWallpaper(); saveState(); notify('Обои установлены'); };
+        r.readAsDataURL(file);
+      }}
+    )),
+    el('label', {}, 'Акцент', el('input', { type: 'color', value: OS.state.accent, oninput: (e) => { OS.state.accent = e.target.value; applyAccent(); saveState(); } })),
+    el('label', {}, 'Размер', el('input', { type: 'range', min: '0.8', max: '1.3', step: '0.1', value: OS.state.fontScale, oninput: (e) => { OS.state.fontScale = parseFloat(e.target.value); applyFontScale(); saveState(); } }))
+  );
+
+  const widgetNames = {
+    clock: '⏰ Часы', weather: '🌤 Погода', calendar: '📅 Календарь',
+    todo: '✅ Задачи', music: '🎵 Эмбиент', battery: '🔋 Батарея',
+    quote: '💭 Цитата', photo: '🖼️ Фото', countdown: '🎉 Отсчёт',
+    steps: '👟 Шаги', actions: '⚡ Действия',
+  };
+  const g1b = el('div', { class: 'group' }, el('h3', {}, 'Виджеты'));
+  Object.keys(widgetNames).forEach(k => {
+    g1b.appendChild(el('div', { class: 'toggle-row' },
+      el('span', {}, widgetNames[k]),
+      el('div', { class: 'toggle' + (OS.state.widgets[k] ? ' on' : ''), onclick: (e) => {
+        OS.state.widgets[k] = !OS.state.widgets[k]; saveState();
+        e.target.classList.toggle('on', OS.state.widgets[k]); renderWidgets();
+      }})
+    ));
+  });
+
+  const g2 = el('div', { class: 'group' });
+  g2.appendChild(el('h3', {}, 'AI Ассистент'));
+  const mk = (label, key, ph, type = 'text') => {
+    const inp = el('input', { type, placeholder: ph, value: OS.ai[key] || '' });
+    inp.oninput = () => { OS.ai[key] = type === 'number' ? parseFloat(inp.value) : inp.value; saveState(); };
+    return el('label', {}, label, inp);
+  };
+  g2.append(mk('Base URL', 'baseUrl', 'https://api.openai.com/v1'), mk('API Key', 'apiKey', 'sk-...', 'password'), mk('Model', 'model', 'gpt-4o-mini'), mk('Temperature', 'temp', '0.7', 'number'));
+
+  const g3 = el('div', { class: 'group' },
+    el('h3', {}, 'Безопасность'),
+    el('label', {}, 'Пароль', el('input', { type: 'password', value: OS.state.password, placeholder: 'Без пароля', oninput: (e) => { OS.state.password = e.target.value; saveState(); } })),
+    el('div', { style: { fontSize: '11px', color: 'var(--text-mute)', marginTop: '-4px', marginBottom: '10px' } }, 'Хранится в localStorage. Только для демо.'),
+    el('button', { style: { marginTop:'10px', padding:'12px 16px', borderRadius:'10px', border:'1px solid var(--border)', background:'var(--glass)', color:'var(--text)', cursor:'pointer', fontWeight:500, marginRight:'8px', fontSize:'13px', fontFamily:'inherit' },
+      onclick: () => { if (confirm('Перезапустить мастер?')) { OS.state.setupCompleted = false; saveState(); closeApp(); showSetupWizard(); } } }, '🧙 Мастер'),
+    el('button', { style: { marginTop:'10px', padding:'12px 16px', borderRadius:'10px', border:'1px solid var(--border)', background:'var(--danger)', color:'#fff', cursor:'pointer', fontWeight:600, fontSize:'13px', fontFamily:'inherit' },
+      onclick: () => { if (confirm('Сбросить AuroraOS?')) { localStorage.clear(); location.reload(); } } }, 'Сбросить')
+  );
+
+  shell.append(g0, g1, g1b, g2, g3);
+  setTimeout(refreshProfileSettings, 0);
+  return shell;
+}
+
+/* CONTEXT MENU */
+function showContextMenu(items, x, y) {
+  const menu = $('#contextMenu');
+  menu.innerHTML = '';
+  items.forEach(it => menu.appendChild(el('div', { onclick: () => { menu.classList.remove('active'); it.action(); } }, it.label)));
+  menu.style.left = Math.min(x, window.innerWidth - 250) + 'px';
+  menu.style.top = Math.min(y, window.innerHeight - 300) + 'px';
+  menu.classList.add('active');
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('#contextMenu')) $('#contextMenu').classList.remove('active'); });
+
+/* STATUS BAR */
+$('#notifBell').onclick = (e) => { e.stopPropagation(); $('#notifCenter').classList.toggle('active'); };
+$('#clearNotifHistory').onclick = () => { OS.notifHistory = []; saveNotifs(); renderNotifHistory(); updateNotifBadge(); };
+$('#notifCenter').addEventListener('click', (e) => { if (e.target === $('#notifCenter')) $('#notifCenter').classList.remove('active'); });
+$('#ccBtn').onclick = (e) => { e.stopPropagation(); $('#controlCenter').classList.toggle('active'); };
+document.addEventListener('click', (e) => {
+  const cc = $('#controlCenter');
+  if (cc && cc.classList.contains('active') && !cc.contains(e.target) && !e.target.closest('#ccBtn')) cc.classList.remove('active');
+});
+$('#sbBattery').onclick = () => openApp('settings');
+
+/* SPOTLIGHT */
+const spotlight = $('#spotlight'), spotlightInput = $('#spotlightInput'), spotlightResults = $('#spotlightResults');
+let spotlightIndex = 0, spotlightItems = [];
+function openSpotlight() { spotlight.classList.add('active'); spotlightInput.value = ''; spotlightInput.focus(); updateSpotlight(''); }
+function closeSpotlight() { spotlight.classList.remove('active'); }
+function updateSpotlight(q) {
+  const query = q.toLowerCase(); const items = [];
+  for (const id in OS.apps) { const a = OS.apps[id]; if (!query || a.title.toLowerCase().includes(query)) items.push({ icon: a.icon, label: a.title, action: () => { closeSpotlight(); openApp(id); } }); }
+  for (const id in OS.installed) { const a = OS.installed[id]; if (!query || a.name.toLowerCase().includes(query)) items.push({ icon: '🌐', label: a.name, action: () => { closeSpotlight(); openWebApp(a); } }); }
+  const cmds = [
+    { icon: '🌓', label: 'Переключить тему', action: () => { closeSpotlight(); OS.state.theme = OS.state.theme === 'light' ? 'dark' : 'light'; applyTheme(); saveState(); } },
+    { icon: '👤', label: 'Профиль', action: () => { closeSpotlight(); openApp('settings'); } },
+    { icon: '📲', label: 'Установить приложение', action: () => { closeSpotlight(); openApp('settings'); } },
+  ];
+  for (const c of cmds) if (!query || c.label.toLowerCase().includes(query)) items.push(c);
+  spotlightItems = items.slice(0, 10); spotlightIndex = 0; renderSpotlightResults();
+}
+function renderSpotlightResults() {
+  spotlightResults.innerHTML = '';
+  spotlightItems.forEach((item, i) => {
+    spotlightResults.appendChild(el('div', { class: 'result-item' + (i === spotlightIndex ? ' sel' : ''), onclick: item.action },
+      el('span', { style: { fontSize:'18px', width:'24px', textAlign:'center' } }, item.icon), item.label));
+  });
+  if (spotlightItems.length === 0) spotlightResults.appendChild(el('div', { class: 'result-item' }, 'Ничего не найдено'));
+}
+spotlightInput.oninput = (e) => updateSpotlight(e.target.value);
+spotlightInput.onkeydown = (e) => {
+  if (e.key === 'ArrowDown') { spotlightIndex = Math.min(spotlightIndex + 1, spotlightItems.length - 1); renderSpotlightResults(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { spotlightIndex = Math.max(spotlightIndex - 1, 0); renderSpotlightResults(); e.preventDefault(); }
+  else if (e.key === 'Enter') { spotlightItems[spotlightIndex]?.action(); }
+  else if (e.key === 'Escape') closeSpotlight();
+};
+spotlight.addEventListener('click', (e) => { if (e.target === spotlight) closeSpotlight(); });
+
+/* Long press on home — spotlight */
+let homeLongPress;
+$('#homeScreen').addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) return;
+  homeLongPress = setTimeout(() => openSpotlight(), 800);
+}, { passive: true });
+$('#homeScreen').addEventListener('touchend', () => clearTimeout(homeLongPress));
+$('#homeScreen').addEventListener('touchmove', () => clearTimeout(homeLongPress));
+
+/* INIT */
+(function init() {
+  loadState(); loadFs(); loadTodos(); loadNotifs(); loadTrash();
+  applyAllSettings(); updateNetworkUI();
+  $('#lockAccountName').textContent = displayNameNow();
+  fillAvatar($('#lockAvatar'));
+  renderHome();
+  renderNotifHistory(); updateNotifBadge();
+  setTimeout(() => {
+    const bs = document.getElementById('bootScreen');
+    if (bs) bs.classList.add('hidden');
+    if (!OS.state.setupCompleted) showSetupWizard();
+  }, 3200);
+})();
+</script>
+</body>
+</html>
